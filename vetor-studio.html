@@ -1,0 +1,1751 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vetor Studio — IDE da linguagem Vetor</title>
+<style>
+:root{
+  --bg:#1e1e2e; --bg2:#181825; --bg3:#11111b; --panel:#252537; --panel2:#2a2a3f;
+  --text:#e6e6f0; --muted:#9a9ab0; --accent:#16a34a; --accent2:#22c55e;
+  --border:#3a3a52; --tab:#2d2d44; --tab-active:#1e1e2e;
+  --kw:#c792ea; --str:#a5d6a7; --num:#f78c6c; --com:#7f849c; --fn:#82aaff; --type:#ffcb6b;
+  --console-bg:#11111b; --err:#ff6b81; --ok:#22c55e; --warn:#facc15;
+  --font-size:15px;
+}
+body.claro{
+  --bg:#ffffff; --bg2:#f3f4f6; --bg3:#e5e7eb; --panel:#f9fafb; --panel2:#eef2f7;
+  --text:#1f2430; --muted:#6b7280; --border:#d1d5db; --tab:#e5e7eb; --tab-active:#ffffff;
+  --kw:#7c3aed; --str:#15803d; --num:#c2410c; --com:#9ca3af; --fn:#2563eb; --type:#b45309;
+  --console-bg:#f9fafb;
+}
+*{box-sizing:border-box; margin:0; padding:0}
+html,body{height:100%}
+body{font-family:"Segoe UI",system-ui,-apple-system,sans-serif; background:var(--bg3); color:var(--text); display:flex; flex-direction:column; overflow:hidden}
+button{font-family:inherit; cursor:pointer}
+/* ---------- barra superior ---------- */
+.topo{display:flex; align-items:center; gap:10px; padding:8px 12px; background:var(--bg2); border-bottom:1px solid var(--border); flex-wrap:wrap}
+.logo{font-weight:800; font-size:18px; letter-spacing:.3px}
+.logo span{color:var(--accent2)}
+.logo small{display:block; font-weight:400; font-size:11px; color:var(--muted)}
+.btn{background:var(--panel2); color:var(--text); border:1px solid var(--border); border-radius:8px; padding:8px 12px; font-size:14px}
+.btn:hover{border-color:var(--accent)}
+.btn-rodar{background:var(--accent); color:#fff; border:none; font-weight:800; font-size:17px; padding:10px 28px; border-radius:10px; box-shadow:0 2px 10px rgba(22,163,74,.45)}
+.btn-rodar:hover{background:var(--accent2)}
+.btn-rodar:active{transform:scale(.97)}
+.espaco{flex:1}
+.grupo{display:flex; gap:6px; align-items:center}
+/* ---------- layout ---------- */
+.principal{flex:1; display:flex; min-height:0}
+.lateral{width:210px; background:var(--bg2); border-right:1px solid var(--border); padding:12px 10px; overflow-y:auto; flex-shrink:0}
+.lateral h3{font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:10px 4px 8px}
+.exemplo{display:block; width:100%; text-align:left; background:none; border:none; color:var(--text); padding:9px 10px; border-radius:8px; font-size:14px}
+.exemplo:hover{background:var(--panel2)}
+.exemplo small{display:block; color:var(--muted); font-size:11px; margin-top:2px}
+.centro{flex:1; display:flex; flex-direction:column; min-width:0}
+.abas{display:flex; background:var(--bg2); border-bottom:1px solid var(--border); overflow-x:auto; align-items:stretch}
+.aba{display:flex; align-items:center; gap:7px; padding:9px 14px; background:var(--tab); color:var(--muted); border-right:1px solid var(--border); font-size:13px; white-space:nowrap; cursor:pointer; border-top:2px solid transparent}
+.aba.ativa{background:var(--tab-active); color:var(--text); border-top-color:var(--accent)}
+.aba .fechar{border:none; background:none; color:var(--muted); font-size:14px; padding:0 2px}
+.aba .fechar:hover{color:var(--err)}
+.aba-nova{background:none; border:none; color:var(--muted); font-size:18px; padding:4px 12px}
+.busca{display:none; gap:6px; padding:7px 10px; background:var(--panel); border-bottom:1px solid var(--border); align-items:center}
+.busca.aberta{display:flex}
+.busca input{flex:1; max-width:340px; background:var(--bg); color:var(--text); border:1px solid var(--border); border-radius:7px; padding:7px 10px; font-size:14px}
+.busca span{font-size:12px; color:var(--muted)}
+/* ---------- editor ---------- */
+.editor-wrap{flex:1; display:flex; min-height:0; position:relative; background:var(--bg)}
+.linhas{width:52px; flex-shrink:0; overflow:hidden; background:var(--bg2); border-right:1px solid var(--border); padding:14px 8px 14px 0; text-align:right; font-family:"Cascadia Code",Consolas,"Courier New",monospace; font-size:var(--font-size); line-height:1.55; color:var(--muted); user-select:none}
+.linhas div{height:calc(var(--font-size)*1.55)}
+.linhas div.erro{color:#fff; background:var(--err); border-radius:4px; font-weight:700}
+.codigo{flex:1; position:relative; min-width:0}
+.codigo pre,.codigo textarea{
+  position:absolute; inset:0; padding:14px 16px; margin:0;
+  font-family:"Cascadia Code",Consolas,"Courier New",monospace;
+  font-size:var(--font-size); line-height:1.55; tab-size:4;
+  white-space:pre; overflow:auto; border:none; outline:none;
+}
+.codigo pre{pointer-events:none; color:var(--text)}
+.codigo textarea{background:transparent; color:transparent; caret-color:var(--accent2); resize:none; z-index:2}
+.codigo textarea::selection{background:rgba(34,197,94,.35)}
+.tok-kw{color:var(--kw); font-weight:600}
+.tok-str{color:var(--str)}
+.tok-num{color:var(--num)}
+.tok-com{color:var(--com); font-style:italic}
+.tok-fn{color:var(--fn)}
+.tok-type{color:var(--type)}
+.autocompletar{position:absolute; z-index:20; background:var(--panel); border:1px solid var(--border); border-radius:9px; box-shadow:0 8px 28px rgba(0,0,0,.45); min-width:210px; max-height:240px; overflow-y:auto; display:none}
+.autocompletar div{padding:8px 12px; font-family:Consolas,monospace; font-size:13px; cursor:pointer; display:flex; justify-content:space-between; gap:14px}
+.autocompletar div small{color:var(--muted)}
+.autocompletar div.sel{background:var(--accent); color:#fff}
+.autocompletar div.sel small{color:#d1fae5}
+/* ---------- painel inferior / lateral direita ---------- */
+.inferior{height:38%; min-height:170px; display:flex; flex-direction:column; background:var(--console-bg); border-top:1px solid var(--border)}
+.painel-abas{display:flex; background:var(--bg2); border-bottom:1px solid var(--border)}
+.painel-abas button{background:none; border:none; color:var(--muted); padding:9px 16px; font-size:13px; font-weight:600; border-bottom:2px solid transparent}
+.painel-abas button.ativa{color:var(--text); border-bottom-color:var(--accent)}
+.painel-corpo{flex:1; overflow:auto; padding:12px 14px; display:none}
+.painel-corpo.ativa{display:block}
+#console{font-family:"Cascadia Code",Consolas,monospace; font-size:14px; line-height:1.6; white-space:pre-wrap; word-break:break-word}
+#console .ok{color:var(--ok)}
+#console .erro-linha{color:var(--err); cursor:pointer; text-decoration:underline dotted}
+#console .info{color:var(--muted)}
+/* prévia da pagina Vetor */
+#previa{background:#f6f7f9; color:#1f2430; border-radius:10px; padding:20px; max-width:640px; margin:0 auto; font-family:"Segoe UI",system-ui,sans-serif}
+#previa h1{font-size:28px; margin-bottom:8px}
+#previa h2{font-size:20px; margin:18px 0 8px}
+#previa p{margin:6px 0; line-height:1.5}
+#previa .cartao{background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:14px 16px; margin:10px 0; box-shadow:0 1px 4px rgba(0,0,0,.06)}
+#previa .linha{display:flex; gap:10px; flex-wrap:wrap; align-items:center}
+#previa button{background:var(--cor-tema,#16a34a); color:#fff; border:none; border-radius:9px; padding:10px 18px; font-size:15px; font-weight:600; margin:6px 0}
+#previa input{display:block; width:100%; padding:11px 12px; margin:8px 0; border:1px solid #cbd5e1; border-radius:9px; font-size:15px}
+#previa img{max-width:100%; border-radius:10px}
+#previa a{color:var(--cor-tema,#16a34a)}
+.api-rota{display:flex; gap:10px; align-items:center; background:var(--panel); border:1px solid var(--border); border-radius:9px; padding:9px 12px; margin:7px 0; font-family:Consolas,monospace; font-size:13px; flex-wrap:wrap}
+.api-rota .metodo{font-weight:800; color:var(--accent2)}
+.api-rota button{margin-left:auto}
+#api-resposta{font-family:Consolas,monospace; font-size:13px; white-space:pre-wrap; background:var(--panel); border-radius:9px; padding:12px; margin-top:10px; display:none}
+.ajuda h4{margin:14px 0 6px; color:var(--accent2)}
+.ajuda code{background:var(--panel2); padding:1px 6px; border-radius:5px; font-size:13px}
+.ajuda pre{background:var(--panel); border:1px solid var(--border); border-radius:9px; padding:11px 13px; overflow-x:auto; font-size:13px; line-height:1.55; margin:6px 0; cursor:pointer}
+.ajuda p{color:var(--muted); font-size:13px; line-height:1.55}
+.rodape{display:flex; gap:14px; padding:5px 12px; background:var(--accent); color:#fff; font-size:12px; flex-wrap:wrap}
+#btn-menu{display:none}
+@media (max-width:760px){
+  .lateral{position:fixed; z-index:50; top:0; bottom:0; left:0; transform:translateX(-105%); transition:transform .25s; box-shadow:4px 0 24px rgba(0,0,0,.4)}
+  .lateral.aberta{transform:none}
+  #btn-menu{display:inline-block}
+  .inferior{height:44%}
+  .btn-rodar{padding:10px 20px}
+  .logo small{display:none}
+  .linhas{width:40px}
+}
+</style>
+</head>
+<body>
+<header class="topo">
+  <button class="btn" id="btn-menu" title="Exemplos">☰</button>
+  <div class="logo">Vetor <span>Studio</span><small>a IDE da sua linguagem • frontend + backend</small></div>
+  <button class="btn-rodar" id="btn-rodar" title="Rodar o programa (Ctrl+Enter)">▶ RODAR</button>
+  <div class="grupo">
+    <button class="btn" id="btn-abrir" title="Abrir arquivo .vt do aparelho">📂 Abrir</button>
+    <button class="btn" id="btn-salvar" title="Salvar arquivo .vt">💾 Salvar</button>
+    <button class="btn" id="btn-busca" title="Buscar no código (Ctrl+F)">🔎</button>
+  </div>
+  <div class="espaco"></div>
+  <div class="grupo">
+    <button class="btn" id="btn-fonte-menos" title="Diminuir fonte">A−</button>
+    <button class="btn" id="btn-fonte-mais" title="Aumentar fonte">A+</button>
+    <button class="btn" id="btn-tema" title="Tema claro/escuro">🌙</button>
+    <button class="btn" id="btn-ajuda" title="Ajuda rápida de sintaxe">❓ Ajuda</button>
+  </div>
+  <input type="file" id="arquivo" accept=".vt,.cl,.txt" hidden>
+</header>
+
+<div class="principal">
+  <aside class="lateral" id="lateral">
+    <h3>Exemplos prontos</h3>
+    <div id="lista-exemplos"></div>
+    <h3>Meu programa</h3>
+    <button class="exemplo" id="btn-novo">➕ Programa novo<small>começar do zero</small></button>
+    <h3>Dicas</h3>
+    <p style="font-size:12px;color:var(--muted);line-height:1.6;padding:0 4px">
+      ▶ <b>RODAR</b> executa de verdade aqui dentro.<br>
+      Programa com <b>pagina</b> mostra a tela na aba <b>Prévia</b>.<br>
+      Programa com <b>rota</b> mostra a API para testar.<br>
+      Ctrl+Enter roda • Ctrl+F busca • Tab completa palavra.
+    </p>
+  </aside>
+
+  <section class="centro">
+    <nav class="abas" id="abas"></nav>
+    <div class="busca" id="busca">
+      <input id="busca-texto" placeholder="Buscar no código...">
+      <button class="btn" id="busca-proxima">Próxima ↓</button>
+      <span id="busca-info"></span>
+      <button class="btn" id="busca-fechar">✕</button>
+    </div>
+    <div class="editor-wrap">
+      <div class="linhas" id="linhas"></div>
+      <div class="codigo">
+        <pre id="destaque" aria-hidden="true"></pre>
+        <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off"
+          placeholder="// Escreva seu programa em Vetor aqui e toque em RODAR"></textarea>
+        <div class="autocompletar" id="autocompletar"></div>
+      </div>
+    </div>
+
+    <div class="inferior">
+      <nav class="painel-abas">
+        <button data-painel="console" class="ativa">🖥 Console</button>
+        <button data-painel="previa-wrap">📱 Prévia da tela / API</button>
+        <button data-painel="ajuda" id="aba-ajuda">❓ Ajuda rápida</button>
+        <span class="espaco"></span>
+        <button id="btn-limpar" title="Limpar console">Limpar</button>
+      </nav>
+      <div class="painel-corpo ativa" id="painel-console"><div id="console"><span class="info">Bem-vindo à Vetor Studio, Cleiton! Escolha um exemplo ao lado ou escreva seu programa e toque em ▶ RODAR.</span>
+</div></div>
+      <div class="painel-corpo" id="painel-previa-wrap">
+        <div id="previa-vazia" style="color:var(--muted);font-size:14px;line-height:1.6">
+          Rode um programa com <b>pagina</b> (tela) ou <b>rota</b> (API) e a prévia aparece aqui.<br>
+          Experimente o exemplo <b>Loja completa</b> ao lado. 🛒
+        </div>
+        <div id="previa" style="display:none"></div>
+        <div id="api" style="display:none"></div>
+        <div id="api-resposta"></div>
+      </div>
+      <div class="painel-corpo ajuda" id="painel-ajuda"></div>
+    </div>
+  </section>
+</div>
+
+<footer class="rodape">
+  <span id="status-arquivo">ola.vt</span>
+  <span id="status-posicao">Linha 1, Coluna 1</span>
+  <span>Vetor v0.5 • português + inglês</span>
+  <span class="espaco"></span>
+  <span>Funciona offline, sem instalar nada</span>
+</footer>
+
+<script>
+"use strict";
+/* ============================================================
+   Vetor Studio — IDE em arquivo único, offline.
+   Motor da linguagem Vetor portado para JavaScript:
+   núcleo completo + servidor/rotas/banco em memória + pagina.
+   ============================================================ */
+
+// === MOTOR VETOR INICIO ===
+const VetorMotor = (() => {
+
+const PALAVRAS_PT = ["var","funcao","retorna","se","senao","enquanto","para","em",
+  "verdadeiro","falso","nulo","e","ou","nao","rota","responde","responde_json",
+  "tarefa","tenta","lanca","importa","pagina"];
+const PALAVRAS_EN = {function:"funcao",fn:"funcao",return:"retorna",if:"se",
+  else:"senao",while:"enquanto",for:"para",in:"em",true:"verdadeiro",
+  false:"falso",null:"nulo",and:"e",or:"ou",not:"nao",route:"rota",
+  respond:"responde",respond_json:"responde_json",task:"tarefa",try:"tenta",
+  throw:"lanca",import:"importa",page:"pagina"};
+const TELA_PT = ["titulo","subtitulo","texto","botao","campo","cartao","linha",
+  "imagem","link","estado","ao_abrir"];
+const TELA_EN = {title:"titulo",subtitle:"subtitulo",text:"texto",button:"botao",
+  field:"campo",input:"campo",card:"cartao",row:"linha",image:"imagem",
+  state:"estado",on_open:"ao_abrir"};
+const TIPOS_EN = {number:"numero",string:"texto",boolean:"booleano",
+  list:"lista",map:"mapa",any:"qualquer"};
+const TIPOS = ["numero","texto","booleano","lista","mapa","nulo","qualquer"];
+
+class ErroVetor extends Error {
+  constructor(mensagem, linha){ super(mensagem); this.linha = linha; this.ehErroVetor = true; }
+}
+class Retorno { constructor(valor){ this.valor = valor; } }
+class Lancamento { constructor(valor, linha){ this.valor = valor; this.linha = linha; } }
+class RespostaHTTP { constructor(conteudo, tipo, status){ this.conteudo=conteudo; this.tipo=tipo; this.status=status||200; } }
+
+function detectarIdioma(codigo){
+  const primeira = codigo.split("\n").slice(0,3).join("\n");
+  if (/language\s*:\s*en/i.test(primeira)) return "en";
+  if (/idioma\s*:\s*pt/i.test(primeira)) return "pt";
+  const palavras = codigo.match(/[A-Za-z_][A-Za-z0-9_]*/g) || [];
+  let en=0, pt=0;
+  for (const p of palavras){
+    if (PALAVRAS_EN[p] || TELA_EN[p]) en++;
+    else if (PALAVRAS_PT.includes(p) && p!=="var") pt++;
+  }
+  return en > pt ? "en" : "pt";
+}
+
+/* ---------------- Lexer ---------------- */
+function tokenizar(codigo){
+  const tokens=[]; let i=0, linha=1; const n=codigo.length;
+  while (i<n){
+    const c=codigo[i];
+    if (c==="\n"){ linha++; i++; continue; }
+    if (c===" "||c==="\t"||c==="\r"){ i++; continue; }
+    if (codigo.startsWith("//",i) || c==="#"){
+      while (i<n && codigo[i]!=="\n") i++;
+      continue;
+    }
+    if (/[0-9]/.test(c)){
+      const ini=i;
+      while (i<n && /[0-9]/.test(codigo[i])) i++;
+      if (codigo[i]==="." && /[0-9]/.test(codigo[i+1]||"")){
+        i++; while (i<n && /[0-9]/.test(codigo[i])) i++;
+      }
+      tokens.push({tipo:"NUMERO", valor:parseFloat(codigo.slice(ini,i)), linha});
+      continue;
+    }
+    if (c==='"' || c==="'"){
+      const aspas=c, linhaIni=linha; i++;
+      let partes="", fechou=false;
+      while (i<n){
+        const ch=codigo[i];
+        if (ch===aspas){ fechou=true; i++; break; }
+        if (ch==="\n") break;
+        if (ch==="\\" && i+1<n){
+          const esc=codigo[i+1];
+          partes += {n:"\n",t:"\t",r:"\r","\\":"\\",'"':'"',"'":"'"}[esc] ?? esc;
+          i+=2; continue;
+        }
+        partes+=ch; i++;
+      }
+      if (!fechou) throw new ErroVetor("texto sem fechar as aspas", linhaIni);
+      tokens.push({tipo:"TEXTO", valor:partes, linha:linhaIni});
+      continue;
+    }
+    if (/[A-Za-z_À-ÿ]/.test(c)){
+      const ini=i;
+      while (i<n && /[A-Za-z0-9_À-ÿ]/.test(codigo[i])) i++;
+      const palavra=codigo.slice(ini,i);
+      if (PALAVRAS_PT.includes(palavra))
+        tokens.push({tipo:palavra.toUpperCase(), valor:palavra, linha});
+      else if (PALAVRAS_EN[palavra])
+        tokens.push({tipo:PALAVRAS_EN[palavra].toUpperCase(), valor:palavra, linha});
+      else tokens.push({tipo:"NOME", valor:palavra, linha});
+      continue;
+    }
+    const dois=codigo.slice(i,i+2);
+    if (["==","!=","<=",">="].includes(dois)){
+      tokens.push({tipo:dois, valor:dois, linha}); i+=2; continue;
+    }
+    if ("+-*/%(){}[],:=<>.;".includes(c)){
+      tokens.push({tipo:c, valor:c, linha}); i++; continue;
+    }
+    throw new ErroVetor("caractere que não conheço: '"+c+"'", linha);
+  }
+  tokens.push({tipo:"FIM", valor:null, linha});
+  return tokens;
+}
+
+/* ---------------- Parser ---------------- */
+class Parser {
+  constructor(tokens){ this.tokens=tokens; this.pos=0; this.ctxPagina=0; }
+  atual(){ return this.tokens[this.pos]; }
+  espiar(d=1){ return this.tokens[Math.min(this.pos+d, this.tokens.length-1)]; }
+  avancar(){ const t=this.tokens[this.pos]; if (t.tipo!=="FIM") this.pos++; return t; }
+  verificar(...tipos){ return tipos.includes(this.atual().tipo); }
+  aceitar(...tipos){ return this.verificar(...tipos) ? this.avancar() : null; }
+  esperar(tipo, mensagem){
+    if (this.verificar(tipo)) return this.avancar();
+    const t=this.atual();
+    const achado = t.tipo==="FIM" ? "o fim do arquivo" : "'"+t.valor+"'";
+    throw new ErroVetor(mensagem+", mas achei "+achado, t.linha);
+  }
+  programa(){
+    const cmds=[];
+    while (!this.verificar("FIM")) cmds.push(this.comando());
+    return cmds;
+  }
+  bloco(){
+    this.esperar("{","esperava '{' para abrir o bloco");
+    const cmds=[];
+    while (!this.verificar("}","FIM")) cmds.push(this.comando());
+    this.esperar("}","esperava '}' para fechar o bloco");
+    return cmds;
+  }
+  blocoPagina(){ this.ctxPagina++; try{ return this.bloco(); } finally{ this.ctxPagina--; } }
+  blocoCodigo(){ const s=this.ctxPagina; this.ctxPagina=0;
+    try{ return this.bloco(); } finally{ this.ctxPagina=s; } }
+  tipoOpcional(){
+    if (!this.aceitar(":")) return null;
+    if (this.verificar("NULO")){ this.avancar(); return "nulo"; }
+    const tok=this.esperar("NOME","depois de ':' vem o tipo (numero, texto, booleano, lista, mapa)");
+    const tipo=TIPOS_EN[tok.valor]||tok.valor;
+    if (!TIPOS.includes(tipo))
+      throw new ErroVetor("tipo '"+tok.valor+"' não conheço; use numero, texto, booleano, lista, mapa, nulo ou qualquer", tok.linha);
+    return tipo;
+  }
+  comando(){
+    const tok=this.atual();
+    if (this.aceitar(";")) return {k:"vazio", linha:tok.linha};
+    if (this.aceitar("VAR")){
+      const nome=this.esperar("NOME","depois de 'var' vem o nome da variável");
+      const tipo=this.tipoOpcional();
+      const valor=this.aceitar("=") ? this.expressao() : {k:"nulo",linha:tok.linha};
+      return {k:"var", nome:nome.valor, valor, tipo, linha:tok.linha};
+    }
+    if (this.aceitar("FUNCAO")){
+      const nome=this.esperar("NOME","depois de 'funcao' vem o nome da função");
+      this.esperar("(","esperava '(' depois do nome da função");
+      const params=[];
+      if (!this.verificar(")")){
+        while (true){
+          const p=this.esperar("NOME","esperava o nome do parâmetro");
+          params.push({nome:p.valor, tipo:this.tipoOpcional()});
+          if (!this.aceitar(",")) break;
+        }
+      }
+      this.esperar(")","esperava ')' fechando os parâmetros");
+      const tipoRetorno=this.tipoOpcional();
+      return {k:"funcao", nome:nome.valor, params, tipoRetorno,
+              corpo:this.blocoCodigo(), linha:tok.linha};
+    }
+    if (this.aceitar("TAREFA"))
+      return {k:"tarefa", corpo:this.blocoCodigo(), linha:tok.linha};
+    if (this.aceitar("TENTA")){
+      const corpo=this.bloco();
+      const palavra=this.esperar("NOME","depois do bloco de 'tenta' vem 'pega erro { ... }'");
+      if (!["pega","catch"].includes(palavra.valor))
+        throw new ErroVetor("depois de 'tenta' vem 'pega erro { ... }', mas achei '"+palavra.valor+"'", palavra.linha);
+      const nomeErro=this.esperar("NOME","depois de 'pega' vem o nome do erro, ex.: pega erro");
+      return {k:"tenta", corpo, nomeErro:nomeErro.valor, corpoPega:this.bloco(), linha:tok.linha};
+    }
+    if (this.aceitar("LANCA"))
+      return {k:"lanca", valor:this.expressao(), linha:tok.linha};
+    if (this.aceitar("IMPORTA")){
+      const caminho=this.esperar("TEXTO",'depois de \'importa\' vem o arquivo entre aspas, ex.: importa "util.vt"');
+      return {k:"importa", caminho:caminho.valor, linha:tok.linha};
+    }
+    if (this.aceitar("SE")){
+      const condicao=this.expressao();
+      const entao=this.bloco();
+      let senao=[];
+      if (this.aceitar("SENAO"))
+        senao = this.verificar("SE") ? [this.comando()] : this.bloco();
+      return {k:"se", condicao, entao, senao, linha:tok.linha};
+    }
+    if (this.aceitar("ENQUANTO")){
+      const condicao=this.expressao();
+      return {k:"enquanto", condicao, corpo:this.bloco(), linha:tok.linha};
+    }
+    if (this.aceitar("PARA")){
+      const nome=this.esperar("NOME","depois de 'para' vem o nome da variável");
+      this.esperar("EM","esperava 'em' (exemplo: para item em lista)");
+      const iteravel=this.expressao();
+      return {k:"para", nome:nome.valor, iteravel, corpo:this.bloco(), linha:tok.linha};
+    }
+    if (this.aceitar("RETORNA")){
+      if (this.verificar("}",";","FIM"))
+        return {k:"retorna", valor:{k:"nulo",linha:tok.linha}, linha:tok.linha};
+      return {k:"retorna", valor:this.expressao(), linha:tok.linha};
+    }
+    if (this.aceitar("RESPONDE_JSON")){
+      const valor=this.expressao();
+      const status=this.aceitar(",") ? this.expressao() : {k:"numero",valor:200,linha:tok.linha};
+      return {k:"responde_json", valor, status, linha:tok.linha};
+    }
+    if (this.aceitar("RESPONDE")){
+      const valor=this.expressao();
+      const status=this.aceitar(",") ? this.expressao() : {k:"numero",valor:200,linha:tok.linha};
+      return {k:"responde", valor, status, linha:tok.linha};
+    }
+    if (this.aceitar("ROTA")){
+      const metodo=this.esperar("NOME","depois de 'rota' vem o método (GET, POST...)");
+      const caminho=this.esperar("TEXTO",'depois do método vem o caminho entre aspas, ex.: "/api"');
+      return {k:"rota", metodo:metodo.valor.toUpperCase(), caminho:caminho.valor,
+              corpo:this.blocoCodigo(), linha:tok.linha};
+    }
+    if (this.aceitar("PAGINA")){
+      if (this.ctxPagina>0)
+        throw new ErroVetor("'pagina' não pode ficar dentro de outra pagina", tok.linha);
+      const caminho=this.esperar("TEXTO",'depois de \'pagina\' vem o endereço entre aspas, ex.: pagina "/" { ... }');
+      return {k:"pagina", caminho:caminho.valor, corpo:this.blocoPagina(), linha:tok.linha};
+    }
+    if (tok.tipo==="NOME" && (TELA_PT.includes(tok.valor)||TELA_EN[tok.valor])
+        && this.espiar().tipo!=="("){
+      if (this.ctxPagina===0){
+        if (["TEXTO","NUMERO","{","NOME"].includes(this.espiar().tipo))
+          throw new ErroVetor("'"+tok.valor+"' é comando de tela e só pode ser usado dentro de pagina \"/\" { ... }", tok.linha);
+      } else return this.comandoTela();
+    }
+    const expr=this.expressao();
+    if (this.aceitar("=")){
+      if (!["nome","indice","campo"].includes(expr.k))
+        throw new ErroVetor("só dá para guardar valor numa variável, num item de lista ou num campo", tok.linha);
+      return {k:"atribuir", alvo:expr, valor:this.expressao(), linha:tok.linha};
+    }
+    return {k:"expressao", expr, linha:tok.linha};
+  }
+  comandoTela(){
+    const tok=this.avancar();
+    const nome=TELA_EN[tok.valor]||tok.valor;
+    if (["titulo","subtitulo","texto","imagem"].includes(nome))
+      return {k:nome, valor:this.expressao(), linha:tok.linha};
+    if (nome==="link"){
+      const texto=this.expressao();
+      return {k:"link", texto, destino:this.expressao(), linha:tok.linha};
+    }
+    if (nome==="botao"){
+      const rotulo=this.expressao();
+      let corpo=null;
+      if (this.verificar("NOME") && ["ao_clicar","on_click"].includes(this.atual().valor)){
+        this.avancar(); corpo=this.blocoCodigo();
+      }
+      return {k:"botao", rotulo, corpo, linha:tok.linha};
+    }
+    if (nome==="campo"){
+      const variavel=this.esperar("NOME",'depois de \'campo\' vem o nome da variável, ex.: campo nome "Seu nome"');
+      let placeholder=null;
+      if (this.verificar("TEXTO")) placeholder=this.avancar().valor;
+      let tipoCampo="texto";
+      if (this.verificar("NOME") && ["tipo","type"].includes(this.atual().valor)){
+        this.avancar();
+        const tt=this.esperar("NOME","depois de 'tipo' vem texto, numero, senha ou email");
+        tipoCampo={text:"texto",number:"numero",password:"senha"}[tt.valor]||tt.valor;
+        if (!["texto","numero","senha","email"].includes(tipoCampo))
+          throw new ErroVetor("tipo de campo '"+tt.valor+"' não conheço; use texto, numero, senha ou email", tt.linha);
+      }
+      return {k:"campo", nome:variavel.valor, placeholder, tipoCampo, linha:tok.linha};
+    }
+    if (nome==="estado"){
+      const variavel=this.esperar("NOME","depois de 'estado' vem o nome da variável, ex.: estado contador = 0");
+      this.esperar("=","esperava '=' com o valor inicial do estado, ex.: estado contador = 0");
+      return {k:"estado", nome:variavel.valor, valor:this.expressao(), linha:tok.linha};
+    }
+    if (nome==="ao_abrir")
+      return {k:"ao_abrir", corpo:this.blocoCodigo(), linha:tok.linha};
+    if (nome==="cartao"||nome==="linha")
+      return {k:nome, corpo:this.blocoPagina(), linha:tok.linha};
+    throw new ErroVetor("comando de tela desconhecido: "+nome, tok.linha);
+  }
+  expressao(){ return this.exprOu(); }
+  exprOu(){ let e=this.exprE();
+    while (this.verificar("OU")){ const op=this.avancar();
+      e={k:"ou", esq:e, dir:this.exprE(), linha:op.linha}; } return e; }
+  exprE(){ let e=this.exprIgualdade();
+    while (this.verificar("E")){ const op=this.avancar();
+      e={k:"e", esq:e, dir:this.exprIgualdade(), linha:op.linha}; } return e; }
+  exprIgualdade(){ let e=this.exprComparacao();
+    while (this.verificar("==","!=")){ const op=this.avancar();
+      e={k:"binaria", op:op.tipo, esq:e, dir:this.exprComparacao(), linha:op.linha}; } return e; }
+  exprComparacao(){ let e=this.exprSoma();
+    while (this.verificar("<",">","<=",">=")){ const op=this.avancar();
+      e={k:"binaria", op:op.tipo, esq:e, dir:this.exprSoma(), linha:op.linha}; } return e; }
+  exprSoma(){ let e=this.exprProduto();
+    while (this.verificar("+","-")){ const op=this.avancar();
+      e={k:"binaria", op:op.tipo, esq:e, dir:this.exprProduto(), linha:op.linha}; } return e; }
+  exprProduto(){ let e=this.exprUnaria();
+    while (this.verificar("*","/","%")){ const op=this.avancar();
+      e={k:"binaria", op:op.tipo, esq:e, dir:this.exprUnaria(), linha:op.linha}; } return e; }
+  exprUnaria(){
+    const tok=this.atual();
+    if (this.aceitar("NAO")) return {k:"nao", valor:this.exprUnaria(), linha:tok.linha};
+    if (this.aceitar("-")) return {k:"negativo", valor:this.exprUnaria(), linha:tok.linha};
+    return this.exprPosfixa();
+  }
+  exprPosfixa(){
+    let e=this.exprPrimaria();
+    while (true){
+      const tok=this.atual();
+      if (this.aceitar("(")){
+        const args=[];
+        if (!this.verificar(")")){
+          args.push(this.expressao());
+          while (this.aceitar(",")) args.push(this.expressao());
+        }
+        this.esperar(")","esperava ')' fechando a chamada");
+        e={k:"chamada", funcao:e, args, linha:tok.linha};
+      } else if (this.aceitar("[")){
+        const indice=this.expressao();
+        this.esperar("]","esperava ']' fechando o índice");
+        e={k:"indice", objeto:e, indice, linha:tok.linha};
+      } else if (this.aceitar(".")){
+        const campo=this.esperar("NOME","depois do '.' vem o nome do campo");
+        e={k:"campo", objeto:e, nome:campo.valor, linha:tok.linha};
+      } else return e;
+    }
+  }
+  exprPrimaria(){
+    const tok=this.atual();
+    if (this.aceitar("NUMERO")) return {k:"numero", valor:tok.valor, linha:tok.linha};
+    if (this.aceitar("TEXTO")) return {k:"texto", valor:tok.valor, linha:tok.linha};
+    if (this.aceitar("VERDADEIRO")) return {k:"booleano", valor:true, linha:tok.linha};
+    if (this.aceitar("FALSO")) return {k:"booleano", valor:false, linha:tok.linha};
+    if (this.aceitar("NULO")) return {k:"nulo", linha:tok.linha};
+    if (this.aceitar("NOME")) return {k:"nome", nome:tok.valor, linha:tok.linha};
+    if (this.aceitar("(")){
+      const e=this.expressao();
+      this.esperar(")","esperava ')'");
+      return e;
+    }
+    if (this.aceitar("[")){
+      const itens=[];
+      if (!this.verificar("]")){
+        itens.push(this.expressao());
+        while (this.aceitar(",")){
+          if (this.verificar("]")) break;
+          itens.push(this.expressao());
+        }
+      }
+      this.esperar("]","esperava ']' fechando a lista");
+      return {k:"lista", itens, linha:tok.linha};
+    }
+    if (this.aceitar("{")){
+      const pares=[];
+      if (!this.verificar("}")){
+        pares.push(this.parMapa());
+        while (this.aceitar(",")){
+          if (this.verificar("}")) break;
+          pares.push(this.parMapa());
+        }
+      }
+      this.esperar("}","esperava '}' fechando o mapa");
+      return {k:"mapa", pares, linha:tok.linha};
+    }
+    const achado = tok.tipo==="FIM" ? "o fim do arquivo" : "'"+tok.valor+"'";
+    throw new ErroVetor("não entendi o que vem aqui: "+achado, tok.linha);
+  }
+  parMapa(){
+    const chave=this.atual();
+    if (!this.aceitar("TEXTO","NOME"))
+      throw new ErroVetor('a chave do mapa é um texto, ex.: {"nome": "Cleiton"}', chave.linha);
+    this.esperar(":","esperava ':' entre a chave e o valor do mapa");
+    return {chave:chave.valor, valor:this.expressao()};
+  }
+}
+
+/* ---------------- Ambiente e valores ---------------- */
+class Ambiente {
+  constructor(pai){ this.pai=pai||null; this.valores=new Map(); this.tipos=new Map(); }
+  definir(nome, valor, tipo){ this.valores.set(nome, valor);
+    if (tipo) this.tipos.set(nome, tipo); }
+  buscar(nome, linha, interp){
+    if (this.valores.has(nome)) return this.valores.get(nome);
+    if (this.pai) return this.pai.buscar(nome, linha, interp);
+    throw new ErroVetor(interp.idioma==="en"
+      ? "variable '"+nome+"' does not exist (did you create it with 'var "+nome+" = ...'?)"
+      : "a variável '"+nome+"' não existe (criou com 'var "+nome+" = ...'?)", linha);
+  }
+  atribuir(nome, valor, linha, interp){
+    if (this.valores.has(nome)){
+      const tipo=this.tipos.get(nome);
+      if (tipo) conferirTipo(tipo, valor, linha,
+        (interp.idioma==="en"?"variable":"a variável")+" '"+nome+"'", interp);
+      this.valores.set(nome, valor); return;
+    }
+    if (this.pai){ this.pai.atribuir(nome, valor, linha, interp); return; }
+    throw new ErroVetor(interp.idioma==="en"
+      ? "variable '"+nome+"' does not exist (did you create it with 'var "+nome+" = ...'?)"
+      : "a variável '"+nome+"' não existe (criou com 'var "+nome+" = ...'?)", linha);
+  }
+  tem(nome){ return this.valores.has(nome) || (this.pai && this.pai.tem(nome)); }
+}
+
+function nomeTipo(v){
+  if (v===null || v===undefined) return "nulo";
+  if (typeof v==="boolean") return "booleano";
+  if (typeof v==="number") return "numero";
+  if (typeof v==="string") return "texto";
+  if (Array.isArray(v)) return "lista";
+  return "mapa";
+}
+function conferirTipo(tipo, valor, linha, quem, interp){
+  if (!tipo || tipo==="qualquer") return;
+  const real=nomeTipo(valor);
+  if (real!==tipo)
+    throw new ErroVetor(interp.idioma==="en"
+      ? quem+" was declared as "+tipo+", but received "+real+" ("+formatar(valor,interp)+")"
+      : quem+" foi declarada como "+tipo+", mas recebeu "+real+" ("+formatar(valor,interp)+")", linha);
+}
+function ehVerdadeiro(v){
+  if (v===null||v===undefined||v===false) return false;
+  if (typeof v==="number") return v!==0;
+  if (typeof v==="string") return v.length>0;
+  if (Array.isArray(v)) return v.length>0;
+  return true;
+}
+function formatar(v, interp){
+  const en = interp && interp.idioma==="en";
+  if (v===null||v===undefined) return en?"null":"nulo";
+  if (v===true) return en?"true":"verdadeiro";
+  if (v===false) return en?"false":"falso";
+  if (typeof v==="number")
+    return Number.isInteger(v) ? String(v) : String(Math.round(v*1e10)/1e10);
+  if (typeof v==="string") return v;
+  if (Array.isArray(v))
+    return "["+v.map(x=> typeof x==="string" ? '"'+x+'"' : formatar(x,interp)).join(", ")+"]";
+  if (v && v.__funcao) return "<funcao "+v.nome+">";
+  if (typeof v==="object")
+    return "{"+Object.entries(v).map(([k,val]) =>
+      '"'+k+'": '+(typeof val==="string" ? '"'+val+'"' : formatar(val,interp))).join(", ")+"}";
+  return String(v);
+}
+function iguais(a,b){
+  if (typeof a!==typeof b && !(a===null&&b===null)) {
+    if (a===null||b===null) return false;
+    if (typeof a!==typeof b) return false;
+  }
+  if (Array.isArray(a)&&Array.isArray(b))
+    return a.length===b.length && a.every((x,i)=>iguais(x,b[i]));
+  if (a&&b&&typeof a==="object"&&typeof b==="object"){
+    const ka=Object.keys(a), kb=Object.keys(b);
+    return ka.length===kb.length && ka.every(k=>iguais(a[k],b[k]));
+  }
+  return a===b;
+}
+
+/* ---------------- Banco em memória (mini SQL) ---------------- */
+class BancoMemoria {
+  constructor(){ this.tabelas=new Map(); this.ultimoId=0; this.afetadas=0; }
+  executar(sql, params, linha){
+    const s=sql.trim().replace(/;$/,"");
+    let m;
+    if ((m=s.match(/^CREATE TABLE (?:IF NOT EXISTS )?(\w+)\s*\((.*)\)$/is))){
+      const nome=m[1];
+      if (!this.tabelas.has(nome)){
+        const cols=m[2].split(",").map(p=>p.trim().split(/\s+/)[0])
+          .filter(c=>c && !/^(PRIMARY|FOREIGN|UNIQUE|CHECK|CONSTRAINT)$/i.test(c));
+        this.tabelas.set(nome,{cols, linhas:[], proximoId:1});
+      }
+      this.afetadas=0; return 0;
+    }
+    if ((m=s.match(/^INSERT INTO (\w+)\s*\(([^)]+)\)\s*VALUES\s*\(([^)]+)\)$/is))){
+      const t=this.tabela(m[1],linha);
+      const cols=m[2].split(",").map(c=>c.trim());
+      const linhaNova={};
+      for (const c of t.cols) linhaNova[c]=null;
+      cols.forEach((c,i)=>{ linhaNova[c]=params[i]!==undefined?params[i]:null; });
+      if (t.cols.includes("id") && (linhaNova.id===null||linhaNova.id===undefined))
+        linhaNova.id=t.proximoId++;
+      else if (typeof linhaNova.id==="number" && linhaNova.id>=t.proximoId)
+        t.proximoId=linhaNova.id+1;
+      t.linhas.push(linhaNova);
+      this.ultimoId=linhaNova.id||0; this.afetadas=1;
+      return this.ultimoId;
+    }
+    if ((m=s.match(/^UPDATE (\w+) SET (.+?)(?: WHERE (\w+)\s*=\s*(\?|'[^']*'|[\d.]+))?$/is))){
+      const t=this.tabela(m[1],linha);
+      const atribuicoes=m[2].split(",").map(p=>{
+        const mm=p.trim().match(/^(\w+)\s*=\s*\?$/);
+        if (!mm) throw new ErroVetor("UPDATE que a IDE não entende: "+p, linha);
+        return mm[1];
+      });
+      let idx=0; const valores=atribuicoes.map(()=>params[idx++]);
+      const filtro=m[3] ? {col:m[3], valor:this.valorFiltro(m[4],params,idx)} : null;
+      let n=0;
+      for (const l of t.linhas)
+        if (!filtro || iguais(l[filtro.col], filtro.valor)){
+          atribuicoes.forEach((c,i)=>{ l[c]=valores[i]; }); n++;
+        }
+      this.afetadas=n; return n;
+    }
+    if ((m=s.match(/^DELETE FROM (\w+)(?: WHERE (\w+)\s*=\s*(\?|'[^']*'|[\d.]+))?$/is))){
+      const t=this.tabela(m[1],linha);
+      const filtro=m[2] ? {col:m[2], valor:this.valorFiltro(m[3],params,0)} : null;
+      const antes=t.linhas.length;
+      t.linhas=t.linhas.filter(l=> filtro && !iguais(l[filtro.col], filtro.valor));
+      if (!filtro) t.linhas=[];
+      this.afetadas=antes-t.linhas.length; return this.afetadas;
+    }
+    throw new ErroVetor("SQL que a IDE não conhece ainda: "+sql+
+      " (na IDE o banco é em memória; no vetor.py é SQLite de verdade)", linha);
+  }
+  consultar(sql, params, linha){
+    const s=sql.trim().replace(/;$/,"");
+    const m=s.match(/^SELECT (.+?) FROM (\w+)(?: WHERE (\w+)\s*=\s*(\?|'[^']*'|[\d.]+))?(?: ORDER BY (\w+))?$/is);
+    if (!m) throw new ErroVetor("consulta SQL que a IDE não entende: "+sql, linha);
+    const t=this.tabela(m[2],linha);
+    const filtro=m[3] ? {col:m[3], valor:this.valorFiltro(m[4],params,0)} : null;
+    let linhas=t.linhas.filter(l=> !filtro || iguais(l[filtro.col], filtro.valor));
+    if (m[5]) linhas=[...linhas].sort((a,b)=> a[m[5]]<b[m[5]]?-1:a[m[5]]>b[m[5]]?1:0);
+    const cols=m[1].trim()==="*" ? t.cols : m[1].split(",").map(c=>c.trim());
+    return linhas.map(l=>{
+      const copia={};
+      for (const c of cols) copia[c]=l[c]!==undefined?l[c]:null;
+      return copia;
+    });
+  }
+  valorFiltro(bruto, params, idx){
+    if (bruto==="?") return params[idx];
+    if (bruto.startsWith("'")) return bruto.slice(1,-1);
+    return parseFloat(bruto);
+  }
+  tabela(nome, linha){
+    const t=this.tabelas.get(nome);
+    if (!t) throw new ErroVetor("a tabela '"+nome+"' não existe (criou com CREATE TABLE?)", linha);
+    return t;
+  }
+}
+
+/* ---------------- Interpretador ---------------- */
+class Interpretador {
+  constructor(opcoes){
+    opcoes=opcoes||{};
+    this.saida=opcoes.saida||[];
+    this.idioma=opcoes.idioma||"pt";
+    this.rotas=[]; this.paginas=[]; this.temaCor="#16a34a";
+    this.bancoMem=new BancoMemoria(); this.temBanco=false;
+    this.porta=null; this.passos=0; this.limitePassos=3000000;
+    this.global=new Ambiente(null);
+    this.instalarEmbutidas();
+  }
+  passo(linha){
+    if (++this.passos>this.limitePassos)
+      throw new ErroVetor(this.idioma==="en"
+        ? "the program ran too long (infinite loop?) — stopped for safety"
+        : "o programa rodou demais (repetição infinita?) — parei por segurança", linha);
+  }
+  embutida(nomes, fn){
+    const obj={__embutida:true, nome:nomes[0], fn};
+    for (const n of nomes) this.global.definir(n, obj);
+  }
+  exigirArgs(nome, args, esperado, linha){
+    const ok = Array.isArray(esperado) ? esperado.includes(args.length)
+                                       : args.length===esperado;
+    if (!ok) throw new ErroVetor(nome+"() esperava "+
+      (Array.isArray(esperado)?esperado.join(" ou "):esperado)+
+      " valor(es), mas recebeu "+args.length, linha);
+  }
+  instalarEmbutidas(){
+    const E=(nomes,fn)=>this.embutida(nomes,fn);
+    E(["imprime","print"],(it,args)=>{ it.saida.push(args.map(a=>formatar(a,it)).join(" ")); return null; });
+    E(["tamanho","length","len"],(it,args,linha)=>{ it.exigirArgs("tamanho",args,1,linha);
+      const v=args[0];
+      if (typeof v==="string"||Array.isArray(v)) return v.length;
+      if (v&&typeof v==="object") return Object.keys(v).length;
+      throw new ErroVetor("tamanho() funciona com texto, lista ou mapa",linha); });
+    E(["adiciona","append","push"],(it,args,linha)=>{ it.exigirArgs("adiciona",args,2,linha);
+      if (!Array.isArray(args[0])) throw new ErroVetor("adiciona() precisa de uma lista",linha);
+      args[0].push(args[1]); return args[0]; });
+    E(["texto","string"],(it,args)=>formatar(args[0],it));
+    E(["numero","number"],(it,args,linha)=>{
+      const v=typeof args[0]==="number"?args[0]:parseFloat(String(args[0]).replace(",","."));
+      if (Number.isNaN(v)) throw new ErroVetor("não consegui transformar '"+formatar(args[0],it)+"' em número",linha);
+      return v; });
+    E(["tipo","type"],(it,args)=>nomeTipo(args[0]));
+    E(["verifica","assert"],(it,args,linha)=>{
+      if (!ehVerdadeiro(args[0]))
+        throw new ErroVetor(args[1]!==undefined?formatar(args[1],it):"verificação falhou",linha);
+      return true; });
+    E(["pega","get"],(it,args)=>{ const m=args[0];
+      if (m&&typeof m==="object"&&args[1] in m) return m[args[1]];
+      return args.length>2?args[2]:null; });
+    E(["tem","has"],(it,args)=> !!(args[0]&&typeof args[0]==="object"&&args[1] in args[0]));
+    E(["chaves","keys"],(it,args)=>Object.keys(args[0]||{}));
+    E(["valores","values"],(it,args)=>Object.values(args[0]||{}));
+    E(["maiusculo","uppercase"],(it,args)=>String(args[0]).toUpperCase());
+    E(["minusculo","lowercase"],(it,args)=>String(args[0]).toLowerCase());
+    E(["contem","contains"],(it,args)=>{
+      if (typeof args[0]==="string") return args[0].includes(String(args[1]));
+      if (Array.isArray(args[0])) return args[0].some(x=>iguais(x,args[1]));
+      return false; });
+    E(["substitui","replace"],(it,args)=>String(args[0]).split(String(args[1])).join(String(args[2])));
+    E(["divide","split"],(it,args)=>String(args[0]).split(args[1]!==undefined?String(args[1]):" "));
+    E(["junta","join"],(it,args)=>(args[0]||[]).map(x=>formatar(x,it)).join(args[1]!==undefined?String(args[1]):", "));
+    E(["raiz","sqrt"],(it,args,linha)=>{ if (args[0]<0) throw new ErroVetor("raiz de número negativo não existe",linha);
+      return Math.sqrt(args[0]); });
+    E(["potencia","pow"],(it,args)=>Math.pow(args[0],args[1]));
+    E(["arredonda","round"],(it,args)=>{ const casas=args[1]||0;
+      const f=Math.pow(10,casas); return Math.round(args[0]*f)/f; });
+    E(["aleatorio","random"],(it,args)=>{
+      if (args.length>=2) return Math.floor(Math.random()*(args[1]-args[0]+1))+args[0];
+      if (args.length===1) return Math.floor(Math.random()*args[0]);
+      return Math.random(); });
+    E(["agora","now"],()=>new Date().toISOString());
+    E(["formata_data","format_date"],(it,args)=>{
+      const d=args[0]?new Date(args[0]):new Date();
+      const p=n=>String(n).padStart(2,"0");
+      return p(d.getDate())+"/"+p(d.getMonth()+1)+"/"+d.getFullYear(); });
+    E(["para_json","to_json"],(it,args)=>JSON.stringify(args[0],null,args[1]?2:0));
+    E(["de_json","from_json"],(it,args,linha)=>{
+      try{ return JSON.parse(String(args[0])); }
+      catch(e){ throw new ErroVetor("JSON inválido: "+e.message,linha); } });
+    E(["canal_novo","new_channel"],()=>({__canal:true, fila:[]}));
+    E(["envia","send"],(it,args,linha)=>{ if(!args[0]||!args[0].__canal)
+      throw new ErroVetor("envia() precisa de um canal criado com canal_novo()",linha);
+      args[0].fila.push(args[1]); return null; });
+    E(["recebe","receive"],(it,args,linha)=>{ if(!args[0]||!args[0].__canal)
+      throw new ErroVetor("recebe() precisa de um canal criado com canal_novo()",linha);
+      if (args[0].fila.length===0)
+        throw new ErroVetor("o canal está vazio (na IDE as tarefas rodam na hora, em ordem)",linha);
+      return args[0].fila.shift(); });
+    E(["espera_tarefas","wait_tasks"],()=>null);
+    E(["espera","sleep"],()=>null);
+    E(["gera_token","generate_token"],()=>
+      Array.from({length:32},()=>"abcdefghijklmnopqrstuvwxyz0123456789"[Math.floor(Math.random()*36)]).join(""));
+    E(["uuid_novo","new_uuid"],()=>
+      "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g,c=>{
+        const r=Math.random()*16|0; return (c==="x"?r:(r&0x3|0x8)).toString(16); }));
+    /* servidor / banco / tela */
+    E(["servidor","server"],(it,args)=>{ it.porta=args[0]; return null; });
+    E(["tema","theme"],(it,args)=>{ it.temaCor=String(args[0]); return null; });
+    E(["app","aplicativo","application"],(it,args)=>{ if(args[1]) it.temaCor=String(args[1]); return true; });
+    E(["banco","database"],(it)=>{ it.temBanco=true; return null; });
+    E(["executa","execute"],(it,args,linha)=>
+      it.bancoMem.executar(String(args[0]), args[1]||[], linha));
+    E(["consulta","query"],(it,args,linha)=>
+      it.bancoMem.consultar(String(args[0]), args[1]||[], linha));
+    E(["ultimo_id","last_id"],(it)=>it.bancoMem.ultimoId);
+    E(["linhas_afetadas","affected_rows"],(it)=>it.bancoMem.afetadas);
+    E(["iniciar","start"],()=>null);
+    E(["arquivos_estaticos","static_files"],()=>null);
+    E(["busca","fetch_get"],(it,args,linha)=>it.chamarApi("GET",String(args[0]),null,linha));
+    E(["envia_post","post"],(it,args,linha)=>it.chamarApi("POST",String(args[0]),args[1],linha));
+    E(["envia_put","put"],(it,args,linha)=>it.chamarApi("PUT",String(args[0]),args[1],linha));
+    E(["apaga","delete"],(it,args,linha)=>it.chamarApi("DELETE",String(args[0]),null,linha));
+    E(["alerta","alert"],(it,args)=>{ it.saida.push("🔔 "+formatar(args[0],it));
+      if (typeof window!=="undefined" && window.__vetorAlerta) window.__vetorAlerta(formatar(args[0],it));
+      return null; });
+    const indisponivel=nome=>(it,args,linha)=>{ throw new ErroVetor(
+      nome+"() não funciona dentro da IDE (precisa do computador); rode com: python3 vetor.py seu-programa.vt", linha); };
+    for (const n of ["le_arquivo","read_file","escreve_arquivo","write_file",
+      "http_get","http_post_json","http_baixar","hash_senha","hash_password",
+      "confere_senha","check_password","sha256"])
+      E([n], indisponivel(n));
+  }
+  chamarApi(metodo, endereco, dados, linha){
+    const r=this.despachar(metodo, endereco, dados);
+    if (r.status>=400){
+      const msg = r.corpo && r.corpo.erro ? r.corpo.erro
+        : (r.corpo && r.corpo.error ? r.corpo.error : "erro "+r.status);
+      throw new ErroVetor(msg, linha);
+    }
+    return r.corpo;
+  }
+  despachar(metodo, endereco, dados){
+    const [caminhoBruto, buscaBruta]=String(endereco).split("?");
+    const caminho=caminhoBruto||"/";
+    const busca={};
+    if (buscaBruta) for (const par of buscaBruta.split("&")){
+      const [k,v]=par.split("="); busca[decodeURIComponent(k)]=decodeURIComponent(v||"");
+    }
+    for (const rota of this.rotas){
+      if (rota.metodo!==metodo) continue;
+      const padrao=rota.caminho.split("/").filter(Boolean);
+      const partes=caminho.split("/").filter(Boolean);
+      if (padrao.length!==partes.length) continue;
+      const parametros={}; let combina=true;
+      padrao.forEach((p,i)=>{
+        if (p.startsWith(":")) parametros[p.slice(1)]=decodeURIComponent(partes[i]);
+        else if (p!==partes[i]) combina=false;
+      });
+      if (!combina) continue;
+      const amb=new Ambiente(this.global);
+      amb.definir("dados", dados!==undefined?dados:null);
+      amb.definir("data", dados!==undefined?dados:null);
+      amb.definir("parametros", parametros);
+      amb.definir("params", parametros);
+      amb.definir("corpo", dados!==undefined&&dados!==null?JSON.stringify(dados):"");
+      amb.definir("body", amb.buscar("corpo",null,this));
+      amb.definir("metodo", metodo); amb.definir("method", metodo);
+      amb.definir("caminho", caminho); amb.definir("path", caminho);
+      amb.definir("busca", busca); amb.definir("query_params", busca);
+      amb.definir("cabecalhos", {}); amb.definir("headers", {});
+      try {
+        this.executarBloco(rota.corpo, amb);
+        return {status:200, corpo:null, tipo:"application/json"};
+      } catch(e){
+        if (e instanceof RespostaHTTP)
+          return {status:e.status, corpo:e.conteudo, tipo:e.tipo};
+        if (e instanceof ErroVetor)
+          return {status:500, corpo:{erro:e.message, linha:e.linha}, tipo:"application/json"};
+        throw e;
+      }
+    }
+    return {status:404, corpo:{erro:"rota não encontrada: "+metodo+" "+caminho},
+            tipo:"application/json"};
+  }
+  executar(comandos){ this.executarBloco(comandos, this.global); }
+  executarBloco(comandos, amb){
+    for (const cmd of comandos) this.executarComando(cmd, amb);
+  }
+  executarComando(cmd, amb){
+    this.passo(cmd.linha);
+    switch(cmd.k){
+      case "vazio": return;
+      case "var": {
+        const valor=this.avaliar(cmd.valor, amb);
+        if (cmd.tipo) conferirTipo(cmd.tipo, valor, cmd.linha,
+          (this.idioma==="en"?"variable":"a variável")+" '"+cmd.nome+"'", this);
+        amb.definir(cmd.nome, valor, cmd.tipo); return;
+      }
+      case "funcao":
+        amb.definir(cmd.nome, {__funcao:true, nome:cmd.nome, params:cmd.params,
+          tipoRetorno:cmd.tipoRetorno, corpo:cmd.corpo, ambiente:amb});
+        return;
+      case "tarefa":
+        /* Na IDE a tarefa roda na hora, em ordem (canal continua funcionando). */
+        this.executarBloco(cmd.corpo, new Ambiente(amb)); return;
+      case "tenta":
+        try { this.executarBloco(cmd.corpo, new Ambiente(amb)); }
+        catch(e){
+          if (e instanceof Retorno || e instanceof RespostaHTTP) throw e;
+          const ambPega=new Ambiente(amb);
+          const valorErro = e instanceof Lancamento ? e.valor
+            : (e instanceof ErroVetor ? e.message : String(e&&e.message||e));
+          ambPega.definir(cmd.nomeErro, valorErro);
+          this.executarBloco(cmd.corpoPega, ambPega);
+        }
+        return;
+      case "lanca": throw new Lancamento(this.avaliar(cmd.valor, amb), cmd.linha);
+      case "importa":
+        throw new ErroVetor(this.idioma==="en"
+          ? "import does not work inside the IDE yet; run with: python3 vetor.py your-program.vt"
+          : "importa ainda não funciona dentro da IDE; rode com: python3 vetor.py seu-programa.vt", cmd.linha);
+      case "se":
+        if (ehVerdadeiro(this.avaliar(cmd.condicao, amb)))
+          this.executarBloco(cmd.entao, new Ambiente(amb));
+        else if (cmd.senao.length)
+          this.executarBloco(cmd.senao, new Ambiente(amb));
+        return;
+      case "enquanto":
+        while (ehVerdadeiro(this.avaliar(cmd.condicao, amb))){
+          this.passo(cmd.linha);
+          this.executarBloco(cmd.corpo, new Ambiente(amb));
+        }
+        return;
+      case "para": {
+        const iteravel=this.avaliar(cmd.iteravel, amb);
+        let itens;
+        if (Array.isArray(iteravel)) itens=iteravel;
+        else if (typeof iteravel==="string") itens=[...iteravel];
+        else if (iteravel&&typeof iteravel==="object") itens=Object.keys(iteravel);
+        else throw new ErroVetor("para...em precisa de uma lista", cmd.linha);
+        for (const item of itens){
+          this.passo(cmd.linha);
+          const ambItem=new Ambiente(amb);
+          ambItem.definir(cmd.nome, item);
+          this.executarBloco(cmd.corpo, ambItem);
+        }
+        return;
+      }
+      case "retorna": throw new Retorno(this.avaliar(cmd.valor, amb));
+      case "responde": {
+        const valor=this.avaliar(cmd.valor, amb);
+        const status=this.avaliar(cmd.status, amb);
+        throw new RespostaHTTP(typeof valor==="string"?valor:formatar(valor,this),
+          "text/html; charset=utf-8", status);
+      }
+      case "responde_json": {
+        const valor=this.avaliar(cmd.valor, amb);
+        const status=this.avaliar(cmd.status, amb);
+        throw new RespostaHTTP(valor, "application/json", status);
+      }
+      case "rota":
+        this.rotas.push({metodo:cmd.metodo, caminho:cmd.caminho, corpo:cmd.corpo});
+        return;
+      case "pagina":
+        this.paginas.push({caminho:cmd.caminho, corpo:cmd.corpo, ambiente:amb});
+        return;
+      case "atribuir": {
+        const valor=this.avaliar(cmd.valor, amb);
+        const alvo=cmd.alvo;
+        if (alvo.k==="nome") amb.atribuir(alvo.nome, valor, cmd.linha, this);
+        else if (alvo.k==="indice"){
+          const obj=this.avaliar(alvo.objeto, amb);
+          const idx=this.avaliar(alvo.indice, amb);
+          if (Array.isArray(obj)) obj[idx]=valor;
+          else if (obj&&typeof obj==="object") obj[idx]=valor;
+          else throw new ErroVetor("só dá para guardar valor numa lista ou mapa", cmd.linha);
+        } else if (alvo.k==="campo"){
+          const obj=this.avaliar(alvo.objeto, amb);
+          if (obj&&typeof obj==="object") obj[alvo.nome]=valor;
+          else throw new ErroVetor("só dá para guardar valor num campo de mapa", cmd.linha);
+        }
+        return;
+      }
+      case "expressao": this.avaliar(cmd.expr, amb); return;
+      default:
+        throw new ErroVetor("comando desconhecido: "+cmd.k, cmd.linha);
+    }
+  }
+  avaliar(expr, amb){
+    this.passo(expr.linha);
+    switch(expr.k){
+      case "numero": case "texto": case "booleano": return expr.valor;
+      case "nulo": return null;
+      case "nome": return amb.buscar(expr.nome, expr.linha, this);
+      case "lista": return expr.itens.map(i=>this.avaliar(i, amb));
+      case "mapa": {
+        const m={};
+        for (const par of expr.pares) m[par.chave]=this.avaliar(par.valor, amb);
+        return m;
+      }
+      case "nao": return !ehVerdadeiro(this.avaliar(expr.valor, amb));
+      case "negativo": {
+        const v=this.avaliar(expr.valor, amb);
+        if (typeof v!=="number") throw new ErroVetor("só dá para trocar o sinal de número", expr.linha);
+        return -v;
+      }
+      case "e":
+        return ehVerdadeiro(this.avaliar(expr.esq, amb))
+            && ehVerdadeiro(this.avaliar(expr.dir, amb));
+      case "ou":
+        return ehVerdadeiro(this.avaliar(expr.esq, amb))
+            || ehVerdadeiro(this.avaliar(expr.dir, amb));
+      case "binaria": return this.binaria(expr, amb);
+      case "indice": {
+        const obj=this.avaliar(expr.objeto, amb);
+        const idx=this.avaliar(expr.indice, amb);
+        if (Array.isArray(obj)||typeof obj==="string"){
+          const i=idx<0?obj.length+idx:idx;
+          if (i<0||i>=obj.length)
+            throw new ErroVetor("índice "+idx+" fora da lista (ela tem "+obj.length+" itens)", expr.linha);
+          return obj[i];
+        }
+        if (obj&&typeof obj==="object"){
+          if (!(idx in obj)) throw new ErroVetor("o mapa não tem a chave '"+idx+"'", expr.linha);
+          return obj[idx];
+        }
+        throw new ErroVetor("só dá para usar [ ] em lista, texto ou mapa", expr.linha);
+      }
+      case "campo": {
+        const obj=this.avaliar(expr.objeto, amb);
+        if (obj&&typeof obj==="object"&&!Array.isArray(obj)){
+          if (!(expr.nome in obj))
+            throw new ErroVetor("o mapa não tem o campo '"+expr.nome+"'", expr.linha);
+          return obj[expr.nome];
+        }
+        throw new ErroVetor("só dá para usar .campo num mapa", expr.linha);
+      }
+      case "chamada": return this.chamar(expr, amb);
+      default: throw new ErroVetor("expressão desconhecida: "+expr.k, expr.linha);
+    }
+  }
+  binaria(expr, amb){
+    const a=this.avaliar(expr.esq, amb);
+    const b=this.avaliar(expr.dir, amb);
+    const op=expr.op;
+    if (op==="==") return iguais(a,b);
+    if (op==="!=") return !iguais(a,b);
+    if (op==="+"){
+      if (typeof a==="string"||typeof b==="string")
+        return formatar(a,this)+formatar(b,this);
+      if (Array.isArray(a)&&Array.isArray(b)) return [...a,...b];
+      if (typeof a==="number"&&typeof b==="number") return a+b;
+      throw new ErroVetor("não dá para somar "+nomeTipo(a)+" com "+nomeTipo(b), expr.linha);
+    }
+    if (["<",">","<=",">="].includes(op)){
+      if (!((typeof a==="number"&&typeof b==="number")||
+            (typeof a==="string"&&typeof b==="string")))
+        throw new ErroVetor("só dá para comparar números com números ou textos com textos", expr.linha);
+      return op==="<"?a<b:op===">"?a>b:op==="<="?a<=b:a>=b;
+    }
+    if (typeof a!=="number"||typeof b!=="number")
+      throw new ErroVetor("a conta '"+op+"' precisa de números", expr.linha);
+    if ((op==="/"||op==="%")&&b===0)
+      throw new ErroVetor(this.idioma==="en"?"division by zero does not exist":"divisão por zero não existe", expr.linha);
+    return op==="-"?a-b:op==="*"?a*b:op==="/"?a/b:a%b;
+  }
+  chamar(expr, amb){
+    const fn=this.avaliar(expr.funcao, amb);
+    const args=expr.args.map(a=>this.avaliar(a, amb));
+    if (fn&&fn.__embutida) return fn.fn(this, args, expr.linha);
+    if (fn&&fn.__funcao){
+      if (args.length!==fn.params.length)
+        throw new ErroVetor("a função '"+fn.nome+"' espera "+fn.params.length+
+          " valor(es), mas recebeu "+args.length, expr.linha);
+      const ambFn=new Ambiente(fn.ambiente);
+      fn.params.forEach((p,i)=>{
+        if (p.tipo) conferirTipo(p.tipo, args[i], expr.linha,
+          "o parâmetro '"+p.nome+"' da função '"+fn.nome+"'", this);
+        ambFn.definir(p.nome, args[i], p.tipo);
+      });
+      let resultado=null;
+      try { this.executarBloco(fn.corpo, ambFn); }
+      catch(e){ if (e instanceof Retorno) resultado=e.valor; else throw e; }
+      if (fn.tipoRetorno) conferirTipo(fn.tipoRetorno, resultado, expr.linha,
+        "o retorno da função '"+fn.nome+"'", this);
+      return resultado;
+    }
+    const nome = expr.funcao.k==="nome" ? expr.funcao.nome : "isso";
+    throw new ErroVetor("'"+nome+"' não é uma função", expr.linha);
+  }
+}
+
+function rodar(codigo){
+  const idioma=detectarIdioma(codigo);
+  const saida=[];
+  const interp=new Interpretador({saida, idioma});
+  let erro=null;
+  try {
+    const comandos=new Parser(tokenizar(codigo)).programa();
+    interp.executar(comandos);
+  } catch(e){
+    if (e instanceof Lancamento)
+      erro={mensagem:(idioma==="en"?"Uncaught error: ":"Erro não tratado: ")+formatar(e.valor,interp), linha:e.linha};
+    else if (e instanceof ErroVetor)
+      erro={mensagem:e.message, linha:e.linha};
+    else if (e instanceof Retorno)
+      erro={mensagem:idioma==="en"?"'return' outside a function":"'retorna' fora de uma função", linha:null};
+    else if (e instanceof RangeError)
+      erro={mensagem:idioma==="en"?"the program called itself too many times (infinite recursion?)":"o programa se chamou vezes demais (recursão infinita?)", linha:null};
+    else erro={mensagem:String(e&&e.message||e), linha:null};
+  }
+  return {saida, erro, idioma, interp,
+          rotas:interp.rotas, paginas:interp.paginas, temaCor:interp.temaCor};
+}
+
+return {rodar, tokenizar, Parser, Interpretador, Ambiente, ErroVetor,
+        formatar, detectarIdioma, PALAVRAS_PT, PALAVRAS_EN, TELA_PT, TELA_EN};
+})();
+// === MOTOR VETOR FIM ===
+
+/* ============================================================
+   Vetor Studio — interface da IDE
+   ============================================================ */
+const EXEMPLOS = {"ola.vt": {"codigo": "// ============================================================\n// Vetor — exemplo 1: olá, variáveis, função e repetição\n// Rode com:  python3 vetor.py exemplos/ola.vt\n// ============================================================\n\nimprime(\"Olá! Eu sou um programa escrito em Vetor.\")\n\n// Variáveis guardam valores. O 'var' cria a variável.\nvar nome = \"Cleiton\"\nvar idade = 30\nimprime(\"Nome:\", nome)\nimprime(\"Idade:\", idade)\n\n// Contas com números\nvar preco = 67\nvar desconto = 10\nvar total = preco - desconto\nimprime(\"Preço com desconto: R$\", total)\n\n// Decisão com se / senao\nse idade >= 18 {\n    imprime(nome + \" é maior de idade.\")\n} senao {\n    imprime(nome + \" é menor de idade.\")\n}\n\n// Função: um bloco de código com nome, que recebe valores e retorna resultado\nfuncao soma(a, b) {\n    retorna a + b\n}\nimprime(\"2 + 3 =\", soma(2, 3))\n\nfuncao fatorial(n) {\n    se n <= 1 {\n        retorna 1\n    }\n    retorna n * fatorial(n - 1)\n}\nimprime(\"Fatorial de 5 =\", fatorial(5))\n\n// Repetição com enquanto\nvar contador = 1\nenquanto contador <= 3 {\n    imprime(\"Contando:\", contador)\n    contador = contador + 1\n}\n\n// Lista de valores\nvar produtos = [\"ObraPro\", \"SST Pro\", \"EmpresaPro\"]\nimprime(\"Meus produtos:\", produtos)\nimprime(\"Primeiro produto:\", produtos[0])\nimprime(\"Quantidade de produtos:\", tamanho(produtos))\n\n// Repetição passando por cada item da lista\npara produto em produtos {\n    imprime(\"- \" + produto)\n}\n\nimprime(\"Fim do programa. Funcionou!\")\n"}, "loja.vt": {"codigo": "// ============================================================\n// Vetor — loja completa num arquivo só:\n// tela (frontend) + API (backend) + banco SQLite, em português.\n//\n// Rode com:  python3 vetor.py exemplos/loja.vt\n// Depois abra no navegador:  http://localhost:8080\n// Para parar o servidor: Ctrl+C\n// ============================================================\n\nservidor(8080)\ntema(\"#16a34a\")   // cor principal da tela (verde)\n\nbanco(\"loja.db\")\nexecuta(\"CREATE TABLE IF NOT EXISTS produtos (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, preco REAL NOT NULL)\")\n\nvar existentes = consulta(\"SELECT id FROM produtos\")\nse tamanho(existentes) == 0 {\n    executa(\"INSERT INTO produtos (nome, preco) VALUES (?, ?)\", [\"ObraPro\", 67])\n    executa(\"INSERT INTO produtos (nome, preco) VALUES (?, ?)\", [\"SST Pro\", 97])\n    executa(\"INSERT INTO produtos (nome, preco) VALUES (?, ?)\", [\"EmpresaPro\", 297])\n}\n\n// ---------- Backend: a API que a tela consome ----------\n\nrota GET \"/api/produtos\" {\n    responde_json consulta(\"SELECT id, nome, preco FROM produtos ORDER BY id\")\n}\n\nrota POST \"/api/produtos\" {\n    se dados == nulo ou nao tem(dados, \"nome\") ou nao tem(dados, \"preco\") {\n        responde_json {\"erro\": \"envie JSON com nome e preco\"}, 400\n    }\n    var novo_id = executa(\n        \"INSERT INTO produtos (nome, preco) VALUES (?, ?)\",\n        [dados.nome, dados.preco])\n    var criado = consulta(\n        \"SELECT id, nome, preco FROM produtos WHERE id = ?\", [novo_id])\n    responde_json criado[0], 201\n}\n\nrota DELETE \"/api/produtos/:id\" {\n    var afetados = executa(\n        \"DELETE FROM produtos WHERE id = ?\", [numero(parametros.id)])\n    se afetados == 0 {\n        responde_json {\"erro\": \"produto não encontrado\"}, 404\n    }\n    responde_json {\"apagado\": verdadeiro, \"id\": numero(parametros.id)}\n}\n\n// ---------- Frontend: a tela da loja, na mesma linguagem ----------\n\npagina \"/\" {\n    titulo \"Loja do Cleiton\"\n    texto \"Programas feitos por mim, pagamento único via Pix e garantia de 7 dias.\"\n\n    // Estado da tela: mudou o valor, a tela redesenha sozinha.\n    estado produtos = []\n    estado mensagem = \"\"\n\n    // Ao abrir, busca os produtos na API (que lê do banco).\n    ao_abrir {\n        produtos = busca(\"/api/produtos\")\n    }\n\n    subtitulo \"Produtos\"\n    se tamanho(produtos) == 0 {\n        texto \"Nenhum produto cadastrado ainda.\"\n    }\n    para produto em produtos {\n        cartao {\n            texto produto.nome\n            texto \"R$ \" + produto.preco\n            botao \"Apagar\" ao_clicar {\n                apaga(\"/api/produtos/\" + produto.id)\n                produtos = busca(\"/api/produtos\")\n                mensagem = produto.nome + \" foi apagado.\"\n            }\n        }\n    }\n\n    subtitulo \"Adicionar produto\"\n    campo nome \"Nome do produto\"\n    campo preco \"Preço (ex.: 67)\" tipo numero\n    botao \"Adicionar\" ao_clicar {\n        se nome == \"\" ou preco == \"\" {\n            mensagem = \"Preencha o nome e o preço antes de adicionar.\"\n        } senao {\n            envia_post(\"/api/produtos\", {\"nome\": nome, \"preco\": numero(preco)})\n            produtos = busca(\"/api/produtos\")\n            mensagem = nome + \" entrou na loja!\"\n            nome = \"\"\n            preco = \"\"\n        }\n    }\n    se mensagem != \"\" {\n        texto mensagem\n    }\n}\n\niniciar()\n"}, "api-produtos.vt": {"codigo": "// ============================================================\n// Vetor — API completa de produtos (CRUD + SQLite)\n// Rode com:  python3 vetor.py exemplos/api-produtos.vt\n// Depois teste:\n//   GET    http://localhost:8080/api/produtos\n//   GET    http://localhost:8080/api/produtos/1\n//   POST   http://localhost:8080/api/produtos        {\"nome\":\"Novo\",\"preco\":10}\n//   PUT    http://localhost:8080/api/produtos/1      {\"nome\":\"ObraPro\",\"preco\":79}\n//   DELETE http://localhost:8080/api/produtos/1\n// Para parar o servidor: Ctrl+C\n// ============================================================\n\nservidor(8080)\n\n// Banco SQLite embutido: um arquivo só, sem instalar nada.\nbanco(\"produtos.db\")\nexecuta(\"CREATE TABLE IF NOT EXISTS produtos (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL, preco REAL NOT NULL)\")\n\n// Na primeira vez, cadastra os produtos reais. Depois, usa o que já está no banco.\nvar existentes = consulta(\"SELECT id FROM produtos\")\nse tamanho(existentes) == 0 {\n    executa(\"INSERT INTO produtos (nome, preco) VALUES (?, ?)\", [\"ObraPro\", 67])\n    executa(\"INSERT INTO produtos (nome, preco) VALUES (?, ?)\", [\"SST Pro\", 97])\n    executa(\"INSERT INTO produtos (nome, preco) VALUES (?, ?)\", [\"EmpresaPro\", 297])\n}\n\nrota GET \"/\" {\n    responde \"<h1>API de produtos em Vetor<\/h1>\" +\n             \"<p>Veja <a href='/api/produtos'>/api/produtos<\/a><\/p>\"\n}\n\n// Listar todos\nrota GET \"/api/produtos\" {\n    responde_json consulta(\"SELECT id, nome, preco FROM produtos ORDER BY id\")\n}\n\n// Buscar um pelo id da rota: /api/produtos/1, /api/produtos/2...\nrota GET \"/api/produtos/:id\" {\n    var achados = consulta(\n        \"SELECT id, nome, preco FROM produtos WHERE id = ?\",\n        [numero(parametros.id)])\n    se tamanho(achados) == 0 {\n        responde_json {\"erro\": \"produto não encontrado\"}, 404\n    }\n    responde_json achados[0]\n}\n\n// Criar: o JSON enviado chega pronto na variável dados.\nrota POST \"/api/produtos\" {\n    se dados == nulo ou nao tem(dados, \"nome\") ou nao tem(dados, \"preco\") {\n        responde_json {\"erro\": \"envie JSON com nome e preco\"}, 400\n    }\n    var novo_id = executa(\n        \"INSERT INTO produtos (nome, preco) VALUES (?, ?)\",\n        [dados.nome, dados.preco])\n    var criado = consulta(\n        \"SELECT id, nome, preco FROM produtos WHERE id = ?\", [novo_id])\n    responde_json criado[0], 201\n}\n\n// Atualizar um produto existente\nrota PUT \"/api/produtos/:id\" {\n    se dados == nulo ou nao tem(dados, \"nome\") ou nao tem(dados, \"preco\") {\n        responde_json {\"erro\": \"envie JSON com nome e preco\"}, 400\n    }\n    var afetados = executa(\n        \"UPDATE produtos SET nome = ?, preco = ? WHERE id = ?\",\n        [dados.nome, dados.preco, numero(parametros.id)])\n    se afetados == 0 {\n        responde_json {\"erro\": \"produto não encontrado\"}, 404\n    }\n    var atualizado = consulta(\n        \"SELECT id, nome, preco FROM produtos WHERE id = ?\",\n        [numero(parametros.id)])\n    responde_json atualizado[0]\n}\n\n// Apagar um produto\nrota DELETE \"/api/produtos/:id\" {\n    var afetados = executa(\n        \"DELETE FROM produtos WHERE id = ?\", [numero(parametros.id)])\n    se afetados == 0 {\n        responde_json {\"erro\": \"produto não encontrado\"}, 404\n    }\n    responde_json {\"apagado\": verdadeiro, \"id\": numero(parametros.id)}\n}\n\niniciar()\n"}, "concorrencia.vt": {"codigo": "// ============================================================\n// Vetor — concorrência estilo Go: tarefas leves + canal\n// Rode com:  python3 vetor.py exemplos/concorrencia.vt\n//\n// Três tarefas trabalham ao mesmo tempo, cada uma somando um\n// pedaço. Os resultados chegam pelo canal e são juntados no fim.\n// ============================================================\n\nfuncao soma_ate(limite: numero): numero {\n    var total = 0\n    var n = 1\n    enquanto n <= limite {\n        total = total + n\n        n = n + 1\n    }\n    retorna total\n}\n\nvar canal = canal_novo()\n\ntarefa {\n    envia(canal, soma_ate(100))\n}\ntarefa {\n    envia(canal, soma_ate(200))\n}\ntarefa {\n    envia(canal, soma_ate(300))\n}\n\nvar soma_total = 0\nvar recebidos = 0\nenquanto recebidos < 3 {\n    var resultado = recebe(canal)\n    imprime(\"Uma tarefa terminou com:\", resultado)\n    soma_total = soma_total + resultado\n    recebidos = recebidos + 1\n}\nespera_tarefas()\nimprime(\"Soma de tudo:\", soma_total)\n\n// Erro tratado com tenta/pega, sem derrubar o programa:\ntenta {\n    lanca \"exemplo de erro tratado\"\n} pega erro {\n    imprime(\"Peguei o erro:\", erro)\n}\nimprime(\"Programa terminou bem.\")\n"}, "hello.vt": {"codigo": "// language: en\n// ============================================================\n// Vetor — example 1: hello, variables, functions and loops\n// Run with:  python3 vetor.py exemplos/hello.vt\n// Vetor is bilingual: this same program also works in Portuguese\n// (see exemplos/ola.vt), and both languages can mix in one file.\n// ============================================================\n\nprint(\"Hello! I am a program written in Vetor.\")\n\nvar name: string = \"Cleiton\"\nvar age: number = 30\nprint(\"Name:\", name)\nprint(\"Age:\", age)\n\nvar price = 67\nvar discount = 10\nprint(\"Price with discount: $\", price - discount)\n\nif age >= 18 {\n    print(name + \" is an adult.\")\n} else {\n    print(name + \" is a minor.\")\n}\n\nfunction add(a, b) {\n    return a + b\n}\nprint(\"2 + 3 =\", add(2, 3))\n\nfn factorial(n) {\n    if n <= 1 {\n        return 1\n    }\n    return n * factorial(n - 1)\n}\nprint(\"Factorial of 5 =\", factorial(5))\n\nvar counter = 1\nwhile counter <= 3 {\n    print(\"Counting:\", counter)\n    counter = counter + 1\n}\n\nvar products = [\"ObraPro\", \"SST Pro\", \"EmpresaPro\"]\npush(products, \"Vetor\")\nprint(\"My products:\", products)\nprint(\"How many products:\", length(products))\n\nfor product in products {\n    print(\"- \" + product)\n}\n\ntry {\n    throw \"something went wrong\"\n} catch error {\n    print(\"Caught the error:\", error)\n}\n\nprint(\"Done. It works!\")\n"}, "store.vt": {"codigo": "// language: en\n// ============================================================\n// Vetor — complete store in a single file:\n// screen (frontend) + API (backend) + SQLite database, in English.\n// The same store in Portuguese is exemplos/loja.vt.\n//\n// Run with:  python3 vetor.py exemplos/store.vt\n// Then open in your browser:  http://localhost:8080\n// To stop the server: Ctrl+C\n// ============================================================\n\nserver(8080)\ntheme(\"#16a34a\")   // main screen color (green)\n\ndatabase(\"store.db\")\nexecute(\"CREATE TABLE IF NOT EXISTS products (id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL, price REAL NOT NULL)\")\n\nvar existing = query(\"SELECT id FROM products\")\nif length(existing) == 0 {\n    execute(\"INSERT INTO products (name, price) VALUES (?, ?)\", [\"ObraPro\", 67])\n    execute(\"INSERT INTO products (name, price) VALUES (?, ?)\", [\"SST Pro\", 97])\n    execute(\"INSERT INTO products (name, price) VALUES (?, ?)\", [\"EmpresaPro\", 297])\n}\n\n// ---------- Backend: the API the screen consumes ----------\n\nroute GET \"/api/products\" {\n    respond_json query(\"SELECT id, name, price FROM products ORDER BY id\")\n}\n\nroute POST \"/api/products\" {\n    if data == null or not has(data, \"name\") or not has(data, \"price\") {\n        respond_json {\"error\": \"send JSON with name and price\"}, 400\n    }\n    var new_id = execute(\n        \"INSERT INTO products (name, price) VALUES (?, ?)\",\n        [data.name, data.price])\n    var created = query(\n        \"SELECT id, name, price FROM products WHERE id = ?\", [new_id])\n    respond_json created[0], 201\n}\n\nroute DELETE \"/api/products/:id\" {\n    var affected = execute(\n        \"DELETE FROM products WHERE id = ?\", [number(params.id)])\n    if affected == 0 {\n        respond_json {\"error\": \"product not found\"}, 404\n    }\n    respond_json {\"deleted\": true, \"id\": number(params.id)}\n}\n\n// ---------- Frontend: the store screen, same language ----------\n\npage \"/\" {\n    title \"Cleiton's Store\"\n    text \"Programs made by me, one-time payment and 7-day guarantee.\"\n\n    state products = []\n    state message = \"\"\n\n    on_open {\n        products = fetch_get(\"/api/products\")\n    }\n\n    subtitle \"Products\"\n    if length(products) == 0 {\n        text \"No products yet.\"\n    }\n    for product in products {\n        card {\n            text product.name\n            text \"$ \" + product.price\n            button \"Delete\" on_click {\n                delete(\"/api/products/\" + product.id)\n                products = fetch_get(\"/api/products\")\n                message = product.name + \" was deleted.\"\n            }\n        }\n    }\n\n    subtitle \"Add product\"\n    field name \"Product name\"\n    field price \"Price (e.g. 67)\" type number\n    button \"Add\" on_click {\n        if name == \"\" or price == \"\" {\n            message = \"Fill in the name and price before adding.\"\n        } else {\n            post(\"/api/products\", {\"name\": name, \"price\": number(price)})\n            products = fetch_get(\"/api/products\")\n            message = name + \" is now in the store!\"\n            name = \"\"\n            price = \"\"\n        }\n    }\n    if message != \"\" {\n        text message\n    }\n}\n\nstart()\n"}};
+const $ = id => document.getElementById(id);
+const editor=$("editor"), destaque=$("destaque"), linhasEl=$("linhas");
+
+let arquivos=[{nome:"ola.vt", codigo:EXEMPLOS["ola.vt"]?EXEMPLOS["ola.vt"].codigo:""}];
+let abaAtiva=0, ultimoResultado=null, linhaErro=null;
+
+try{
+  const salvo=localStorage.getItem("vetor-studio-arquivos");
+  if (salvo){ const dados=JSON.parse(salvo);
+    if (dados.arquivos&&dados.arquivos.length){ arquivos=dados.arquivos; abaAtiva=dados.abaAtiva||0; } }
+  if (localStorage.getItem("vetor-studio-tema")==="claro") document.body.classList.add("claro");
+  const fonte=parseInt(localStorage.getItem("vetor-studio-fonte")||"15",10);
+  document.documentElement.style.setProperty("--font-size", fonte+"px");
+}catch(e){}
+
+function salvarEstado(){
+  try{ localStorage.setItem("vetor-studio-arquivos",
+    JSON.stringify({arquivos, abaAtiva})); }catch(e){}
+}
+function codigoAtual(){ return editor.value; }
+function sincronizarArquivo(){ arquivos[abaAtiva].codigo=editor.value; salvarEstado(); }
+
+/* ---------- destaque de sintaxe ---------- */
+const KW=new Set([...VetorMotor.PALAVRAS_PT, ...Object.keys(VetorMotor.PALAVRAS_EN),
+  ...VetorMotor.TELA_PT, ...Object.keys(VetorMotor.TELA_EN),
+  "ao_clicar","on_click","pega","catch","tipo","type"]);
+const TIPOS_SET=new Set(["numero","texto","booleano","lista","mapa","nulo","qualquer",
+  "number","string","boolean","list","map","any"]);
+function escaparHtml(s){ return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
+function destacar(codigo){
+  const re=/(\/\/[^\n]*|#[^\n]*)|("(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*')|\b(\d+(?:\.\d+)?)\b|([A-Za-z_À-ÿ][A-Za-z0-9_À-ÿ]*)(\s*\()?/g;
+  let html="", ultimo=0, m;
+  while ((m=re.exec(codigo))){
+    html+=escaparHtml(codigo.slice(ultimo, m.index));
+    if (m[1]) html+='<span class="tok-com">'+escaparHtml(m[1])+"</span>";
+    else if (m[2]) html+='<span class="tok-str">'+escaparHtml(m[2])+"</span>";
+    else if (m[3]) html+='<span class="tok-num">'+m[3]+"</span>";
+    else if (m[4]){
+      const palavra=m[4];
+      if (KW.has(palavra)) html+='<span class="tok-kw">'+palavra+"</span>";
+      else if (TIPOS_SET.has(palavra)) html+='<span class="tok-type">'+palavra+"</span>";
+      else if (m[5]) html+='<span class="tok-fn">'+palavra+"</span>";
+      else html+=escaparHtml(palavra);
+      if (m[5]) html+=escaparHtml(m[5]);
+    }
+    ultimo=re.lastIndex;
+  }
+  html+=escaparHtml(codigo.slice(ultimo));
+  return html+"\n";
+}
+function atualizarEditor(){
+  destaque.innerHTML=destacar(editor.value);
+  const total=editor.value.split("\n").length;
+  let html="";
+  for (let i=1;i<=total;i++)
+    html+='<div class="'+(i===linhaErro?"erro":"")+'">'+i+"</div>";
+  linhasEl.innerHTML=html;
+  sincronizarRolagem(); atualizarPosicao();
+}
+function sincronizarRolagem(){
+  destaque.scrollTop=editor.scrollTop; destaque.scrollLeft=editor.scrollLeft;
+  linhasEl.scrollTop=editor.scrollTop;
+}
+function atualizarPosicao(){
+  const ate=editor.value.slice(0, editor.selectionStart);
+  const ls=ate.split("\n");
+  $("status-posicao").textContent="Linha "+ls.length+", Coluna "+(ls[ls.length-1].length+1);
+  $("status-arquivo").textContent=arquivos[abaAtiva].nome;
+}
+function irParaLinha(n){
+  const ls=editor.value.split("\n");
+  let pos=0;
+  for (let i=0;i<n-1 && i<ls.length;i++) pos+=ls[i].length+1;
+  editor.focus();
+  editor.setSelectionRange(pos, pos+(ls[n-1]||"").length);
+  const alturaLinha=parseFloat(getComputedStyle(editor).lineHeight)||23;
+  editor.scrollTop=Math.max(0,(n-4)*alturaLinha);
+  atualizarPosicao();
+}
+
+/* ---------- abas ---------- */
+function desenharAbas(){
+  const nav=$("abas"); nav.innerHTML="";
+  arquivos.forEach((arq,i)=>{
+    const aba=document.createElement("div");
+    aba.className="aba"+(i===abaAtiva?" ativa":"");
+    aba.innerHTML="📄 "+escaparHtml(arq.nome)+
+      (arquivos.length>1?' <button class="fechar" title="Fechar">✕</button>':"");
+    aba.onclick=e=>{
+      if (e.target.classList.contains("fechar")) fecharAba(i);
+      else trocarAba(i);
+    };
+    nav.appendChild(aba);
+  });
+  const nova=document.createElement("button");
+  nova.className="aba-nova"; nova.textContent="+"; nova.title="Arquivo novo";
+  nova.onclick=()=>abrirArquivo("programa"+(arquivos.length+1)+".vt",
+    '// Meu programa em Vetor\nimprime("Olá, mundo!")\n');
+  nav.appendChild(nova);
+}
+function trocarAba(i){
+  sincronizarArquivo(); abaAtiva=i;
+  editor.value=arquivos[i].codigo; linhaErro=null;
+  desenharAbas(); atualizarEditor(); salvarEstado();
+}
+function fecharAba(i){
+  sincronizarArquivo();
+  arquivos.splice(i,1);
+  if (abaAtiva>=arquivos.length) abaAtiva=arquivos.length-1;
+  editor.value=arquivos[abaAtiva].codigo;
+  desenharAbas(); atualizarEditor(); salvarEstado();
+}
+function abrirArquivo(nome, codigo){
+  sincronizarArquivo();
+  const existente=arquivos.findIndex(a=>a.nome===nome);
+  if (existente>=0){ arquivos[existente].codigo=codigo; abaAtiva=existente; }
+  else { arquivos.push({nome, codigo}); abaAtiva=arquivos.length-1; }
+  editor.value=codigo; linhaErro=null;
+  desenharAbas(); atualizarEditor(); salvarEstado();
+  $("lateral").classList.remove("aberta");
+  editor.focus();
+}
+
+/* ---------- exemplos ---------- */
+const ORDEM_EXEMPLOS=[
+  ["ola.vt","👋 Olá","variáveis, função e repetição"],
+  ["loja.vt","🛒 Loja completa","tela + API + banco num arquivo"],
+  ["api-produtos.vt","🔌 API de produtos","backend CRUD para testar"],
+  ["concorrencia.vt","⚡ Concorrência","tarefas e canal estilo Go"],
+  ["hello.vt","👋 Hello (inglês)","the same program in English"],
+  ["store.vt","🛒 Store (inglês)","complete store in English"],
+];
+function desenharExemplos(){
+  const lista=$("lista-exemplos"); lista.innerHTML="";
+  for (const [arquivo,titulo,desc] of ORDEM_EXEMPLOS){
+    if (!EXEMPLOS[arquivo]) continue;
+    const b=document.createElement("button");
+    b.className="exemplo";
+    b.innerHTML=escaparHtml(titulo)+"<small>"+escaparHtml(desc)+"</small>";
+    b.onclick=()=>{ abrirArquivo(arquivo, EXEMPLOS[arquivo].codigo); rodarPrograma(); };
+    lista.appendChild(b);
+  }
+}
+
+/* ---------- console ---------- */
+function escreverConsole(texto, classe){
+  const c=$("console");
+  const span=document.createElement("span");
+  if (classe) span.className=classe;
+  span.textContent=texto+"\n";
+  c.appendChild(span);
+  c.parentElement.scrollTop=c.parentElement.scrollHeight;
+  return span;
+}
+function mostrarPainel(nome){
+  document.querySelectorAll(".painel-abas button[data-painel]").forEach(b=>
+    b.classList.toggle("ativa", b.dataset.painel===nome));
+  document.querySelectorAll(".painel-corpo").forEach(p=>
+    p.classList.toggle("ativa", p.id==="painel-"+nome));
+}
+document.querySelectorAll(".painel-abas button[data-painel]").forEach(b=>
+  b.onclick=()=>mostrarPainel(b.dataset.painel));
+$("btn-limpar").onclick=()=>{ $("console").innerHTML=""; };
+$("btn-ajuda").onclick=()=>mostrarPainel("ajuda");
+
+/* ---------- prévia da pagina Vetor ---------- */
+function renderizarPrevia(resultado){
+  const previa=$("previa"), api=$("api"), vazia=$("previa-vazia");
+  $("api-resposta").style.display="none";
+  previa.style.display="none"; api.style.display="none"; vazia.style.display="block";
+  const interp=resultado.interp;
+  if (resultado.paginas.length){
+    const pagina=resultado.paginas.find(p=>p.caminho==="/")||resultado.paginas[0];
+    const ambTela=new VetorMotor.Ambiente(pagina.ambiente);
+    let primeira=true;
+    previa.style.setProperty("--cor-tema", resultado.temaCor);
+    const redesenhar=(focoCampo)=>{
+      const ativo=document.activeElement;
+      const campoAtivo=focoCampo||(ativo&&ativo.dataset?ativo.dataset.campo:null);
+      const selecao=ativo&&ativo.selectionStart;
+      previa.innerHTML="";
+      try{
+        desenharTela(pagina.corpo, ambTela, previa, resultado, redesenhar, primeira);
+      }catch(e){
+        previa.innerHTML='<p style="color:#dc2626">⚠ '+
+          escaparHtml(e.message||String(e))+(e.linha?" (linha "+e.linha+")":"")+"</p>";
+      }
+      primeira=false;
+      if (campoAtivo){
+        const el=previa.querySelector('input[data-campo="'+campoAtivo+'"]');
+        if (el){ el.focus();
+          try{ el.setSelectionRange(selecao,selecao); }catch(e){} }
+      }
+    };
+    redesenhar();
+    previa.style.display="block"; vazia.style.display="none";
+    mostrarPainel("previa-wrap");
+  } else if (resultado.rotas.length){
+    api.innerHTML="<p style='color:var(--muted);font-size:14px;margin-bottom:8px'>"+
+      "Seu backend está no ar dentro da IDE. Toque em <b>Testar</b> numa rota:</p>";
+    for (const rota of resultado.rotas){
+      const div=document.createElement("div"); div.className="api-rota";
+      const caminhoTeste=rota.caminho.replace(/:\w+/g,"1");
+      div.innerHTML='<span class="metodo">'+rota.metodo+"</span><span>"+
+        escaparHtml(rota.caminho)+"</span>";
+      const btn=document.createElement("button"); btn.className="btn"; btn.textContent="Testar";
+      btn.onclick=()=>{
+        let dados=null;
+        if (rota.metodo==="POST"||rota.metodo==="PUT")
+          dados={nome:"Produto de teste", preco:10, name:"Test product", price:10};
+        const r=interp.despachar(rota.metodo, caminhoTeste, dados);
+        const resp=$("api-resposta"); resp.style.display="block";
+        resp.textContent=rota.metodo+" "+caminhoTeste+" → "+r.status+"\n"+
+          (typeof r.corpo==="string"?r.corpo:JSON.stringify(r.corpo,null,2));
+      };
+      div.appendChild(btn); api.appendChild(div);
+    }
+    api.style.display="block"; vazia.style.display="none";
+    mostrarPainel("previa-wrap");
+  }
+}
+function desenharTela(comandos, amb, destino, resultado, redesenhar, primeira){
+  const interp=resultado.interp;
+  for (const cmd of comandos){
+    switch(cmd.k){
+      case "titulo": { const h=document.createElement("h1");
+        h.textContent=VetorMotor.formatar(interp.avaliar(cmd.valor,amb),interp);
+        destino.appendChild(h); break; }
+      case "subtitulo": { const h=document.createElement("h2");
+        h.textContent=VetorMotor.formatar(interp.avaliar(cmd.valor,amb),interp);
+        destino.appendChild(h); break; }
+      case "texto": { const p=document.createElement("p");
+        p.textContent=VetorMotor.formatar(interp.avaliar(cmd.valor,amb),interp);
+        destino.appendChild(p); break; }
+      case "imagem": { const img=document.createElement("img");
+        img.src=VetorMotor.formatar(interp.avaliar(cmd.valor,amb),interp);
+        destino.appendChild(img); break; }
+      case "link": { const a=document.createElement("a");
+        a.textContent=VetorMotor.formatar(interp.avaliar(cmd.texto,amb),interp);
+        a.href=VetorMotor.formatar(interp.avaliar(cmd.destino,amb),interp);
+        a.target="_blank"; destino.appendChild(a); break; }
+      case "estado":
+        if (primeira) amb.definir(cmd.nome, interp.avaliar(cmd.valor,amb));
+        break;
+      case "ao_abrir":
+        if (primeira) interp.executarBloco(cmd.corpo, amb);
+        break;
+      case "campo": {
+        if (!amb.tem(cmd.nome)) amb.definir(cmd.nome,"");
+        const input=document.createElement("input");
+        input.dataset.campo=cmd.nome;
+        input.placeholder=cmd.placeholder||cmd.nome;
+        input.type={texto:"text",numero:"number",senha:"password",email:"email"}[cmd.tipoCampo]||"text";
+        input.value=amb.buscar(cmd.nome,cmd.linha,interp);
+        input.oninput=()=>{ amb.atribuir(cmd.nome,input.value,cmd.linha,interp);
+          redesenhar(cmd.nome); };
+        destino.appendChild(input); break;
+      }
+      case "botao": {
+        const btn=document.createElement("button");
+        btn.textContent=VetorMotor.formatar(interp.avaliar(cmd.rotulo,amb),interp);
+        btn.onclick=()=>{
+          try{ if (cmd.corpo) interp.executarBloco(cmd.corpo, amb); }
+          catch(e){ escreverConsole("⚠ "+(e.message||e)+(e.linha?" (linha "+e.linha+")":""),"erro-linha"); }
+          redesenhar();
+        };
+        destino.appendChild(btn); break;
+      }
+      case "cartao": case "linha": {
+        const div=document.createElement("div"); div.className=cmd.k;
+        desenharTela(cmd.corpo, amb, div, resultado, redesenhar, primeira);
+        destino.appendChild(div); break;
+      }
+      case "se":
+        if (interp.avaliar(cmd.condicao,amb))
+          desenharTela(cmd.entao, amb, destino, resultado, redesenhar, primeira);
+        else if (cmd.senao.length)
+          desenharTela(cmd.senao, amb, destino, resultado, redesenhar, primeira);
+        break;
+      case "para": {
+        const itens=interp.avaliar(cmd.iteravel,amb)||[];
+        for (const item of itens){
+          const ambItem=new VetorMotor.Ambiente(amb);
+          ambItem.definir(cmd.nome,item);
+          desenharTela(cmd.corpo, ambItem, destino, resultado, redesenhar, primeira);
+        }
+        break;
+      }
+      default:
+        interp.executarComando(cmd, amb);
+    }
+  }
+}
+
+/* ---------- rodar ---------- */
+function rodarPrograma(){
+  sincronizarArquivo();
+  linhaErro=null; atualizarEditor();
+  const nome=arquivos[abaAtiva].nome;
+  escreverConsole("▶ Rodando "+nome+" ...","info");
+  const inicio=performance.now();
+  const resultado=VetorMotor.rodar(editor.value);
+  ultimoResultado=resultado;
+  for (const linha of resultado.saida) escreverConsole(linha);
+  const ms=Math.max(1,Math.round(performance.now()-inicio));
+  if (resultado.erro){
+    const en=resultado.idioma==="en";
+    const texto="✖ "+(en?"Error":"Erro")+
+      (resultado.erro.linha?(en?" on line ":" na linha ")+resultado.erro.linha:"")+
+      ": "+resultado.erro.mensagem;
+    const span=escreverConsole(texto,"erro-linha");
+    if (resultado.erro.linha){
+      linhaErro=resultado.erro.linha; atualizarEditor();
+      span.title="Toque para ir à linha "+resultado.erro.linha;
+      span.onclick=()=>irParaLinha(resultado.erro.linha);
+    }
+    mostrarPainel("console");
+  } else {
+    if (resultado.paginas.length)
+      escreverConsole("✔ Tela pronta na aba Prévia ("+ms+" ms). Toque nos botões dela!","ok");
+    else if (resultado.rotas.length)
+      escreverConsole("✔ Backend no ar dentro da IDE ("+ms+" ms). Teste as rotas na aba Prévia / API.","ok");
+    else
+      escreverConsole("✔ Programa terminou bem ("+ms+" ms).","ok");
+    if (resultado.paginas.length||resultado.rotas.length)
+      renderizarPrevia(resultado);
+    else mostrarPainel("console");
+  }
+}
+$("btn-rodar").onclick=rodarPrograma;
+
+/* ---------- editor: teclas, indentação, fechamento ---------- */
+const FECHA={"{":"}","(" :")","[":"]",'"':'"',"'":"'"};
+editor.addEventListener("input",()=>{ sincronizarArquivo(); atualizarEditor(); mostrarAutocomplete(); });
+editor.addEventListener("scroll", sincronizarRolagem);
+editor.addEventListener("keyup", atualizarPosicao);
+editor.addEventListener("click", atualizarPosicao);
+editor.addEventListener("keydown",e=>{
+  if ((e.ctrlKey||e.metaKey)&&e.key==="Enter"){ e.preventDefault(); rodarPrograma(); return; }
+  if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="f"){
+    e.preventDefault(); abrirBusca(); return; }
+  if ((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="s"){
+    e.preventDefault(); salvarArquivo(); return; }
+  const ini=editor.selectionStart, fim=editor.selectionEnd;
+  if (e.key==="Tab"){
+    e.preventDefault();
+    if (autocompleteVisivel()){ aceitarAutocomplete(); return; }
+    inserirTexto("    ");
+    return;
+  }
+  if (e.key==="Enter"){
+    const antes=editor.value.slice(0,ini);
+    const linhaAtual=antes.split("\n").pop();
+    const recuo=(linhaAtual.match(/^\s*/) || [""])[0];
+    const abreChave=linhaAtual.trimEnd().endsWith("{");
+    e.preventDefault();
+    if (abreChave && editor.value[fim]==="}"){
+      inserirTexto("\n"+recuo+"    \n"+recuo, ini+1+recuo.length+4);
+    } else inserirTexto("\n"+recuo+(abreChave?"    ":""));
+    return;
+  }
+  if (FECHA[e.key] && ini===fim){
+    const proximo=editor.value[ini];
+    if ((e.key==='"'||e.key==="'") && proximo===e.key){
+      e.preventDefault(); editor.setSelectionRange(ini+1,ini+1); return;
+    }
+    e.preventDefault();
+    inserirTexto(e.key+FECHA[e.key], ini+1);
+    return;
+  }
+  if (["}",")","]"].includes(e.key) && editor.value[ini]===e.key && ini===fim){
+    e.preventDefault(); editor.setSelectionRange(ini+1,ini+1);
+  }
+});
+function inserirTexto(texto, cursorEm){
+  const ini=editor.selectionStart, fim=editor.selectionEnd;
+  editor.value=editor.value.slice(0,ini)+texto+editor.value.slice(fim);
+  const pos=cursorEm!==undefined?cursorEm:ini+texto.length;
+  editor.setSelectionRange(pos,pos);
+  sincronizarArquivo(); atualizarEditor();
+}
+
+/* ---------- autocompletar ---------- */
+const PALAVRAS_COMPLETAR=[
+  ["var","variável"],["funcao","função"],["retorna","retorno"],["se","decisão"],
+  ["senao","senão"],["enquanto","repetição"],["para","para cada"],["em","em lista"],
+  ["verdadeiro","booleano"],["falso","booleano"],["nulo","vazio"],["e","lógico"],
+  ["ou","lógico"],["nao","negação"],["tenta","tratar erro"],["pega","pegar erro"],
+  ["lanca","lançar erro"],["tarefa","paralelo"],["importa","módulo"],
+  ["imprime","mostrar na tela"],["tamanho","tamanho"],["adiciona","lista"],
+  ["texto","converter"],["numero","converter"],["tipo","tipo do valor"],
+  ["servidor","backend"],["rota","rota da API"],["responde","responder"],
+  ["responde_json","responder JSON"],["iniciar","ligar servidor"],
+  ["banco","banco de dados"],["executa","SQL"],["consulta","SQL"],
+  ["pagina","tela"],["titulo","tela"],["subtitulo","tela"],["botao","tela"],
+  ["ao_clicar","clique"],["campo","entrada"],["estado","estado da tela"],
+  ["ao_abrir","ao abrir tela"],["cartao","tela"],["linha","tela"],
+  ["app","app instalável (PWA)"],["tema","cor da tela"],["busca","chamar API"],["envia_post","chamar API"],
+  ["apaga","chamar API"],["alerta","aviso"],
+  ["function","function"],["return","return"],["if","decision"],["else","else"],
+  ["while","loop"],["for","for each"],["true","boolean"],["false","boolean"],
+  ["null","empty"],["try","error handling"],["catch","catch error"],
+  ["print","show on screen"],["length","size"],["push","list"],
+  ["server","backend"],["route","API route"],["respond_json","respond JSON"],
+  ["database","database"],["execute","SQL"],["query","SQL"],["start","start server"],
+  ["page","screen"],["title","screen"],["button","screen"],["on_click","click"],
+  ["field","input"],["state","screen state"],["on_open","on open"],["card","screen"],
+  ["theme","screen color"],["fetch_get","call API"],["post","call API"],
+];
+let acItens=[], acSel=0;
+function autocompleteVisivel(){ return $("autocompletar").style.display==="block"; }
+function mostrarAutocomplete(){
+  const caixa=$("autocompletar");
+  const antes=editor.value.slice(0,editor.selectionStart);
+  const m=antes.match(/[A-Za-z_À-ÿ][A-Za-z0-9_À-ÿ]*$/);
+  if (!m || m[0].length<2){ caixa.style.display="none"; return; }
+  const prefixo=m[0].toLowerCase();
+  acItens=PALAVRAS_COMPLETAR.filter(([p])=>
+    p.toLowerCase().startsWith(prefixo) && p.toLowerCase()!==prefixo).slice(0,9);
+  if (!acItens.length){ caixa.style.display="none"; return; }
+  acSel=0;
+  caixa.innerHTML=acItens.map(([p,d],i)=>
+    '<div data-i="'+i+'" class="'+(i===0?"sel":"")+'"><span>'+p+"</span><small>"+d+"</small></div>").join("");
+  const alturaLinha=parseFloat(getComputedStyle(editor).lineHeight)||23;
+  const linhaAtual=antes.split("\n").length;
+  caixa.style.left="70px";
+  caixa.style.top=Math.min(editor.clientHeight-180, linhaAtual*alturaLinha-editor.scrollTop+16)+"px";
+  caixa.style.display="block";
+  caixa.querySelectorAll("div").forEach(div=>{
+    div.onmousedown=e=>{ e.preventDefault(); acSel=parseInt(div.dataset.i,10);
+      aceitarAutocomplete(); };
+  });
+}
+function aceitarAutocomplete(){
+  const caixa=$("autocompletar");
+  if (!acItens.length){ caixa.style.display="none"; return; }
+  const palavra=acItens[acSel][0];
+  const ini=editor.selectionStart;
+  const antes=editor.value.slice(0,ini);
+  const m=antes.match(/[A-Za-z_À-ÿ][A-Za-z0-9_À-ÿ]*$/);
+  const comeco=ini-(m?m[0].length:0);
+  editor.value=editor.value.slice(0,comeco)+palavra+editor.value.slice(ini);
+  editor.setSelectionRange(comeco+palavra.length, comeco+palavra.length);
+  caixa.style.display="none";
+  sincronizarArquivo(); atualizarEditor(); editor.focus();
+}
+editor.addEventListener("keydown",e=>{
+  if (!autocompleteVisivel()) return;
+  if (e.key==="ArrowDown"||e.key==="ArrowUp"){
+    e.preventDefault();
+    acSel=(acSel+(e.key==="ArrowDown"?1:-1)+acItens.length)%acItens.length;
+    $("autocompletar").querySelectorAll("div").forEach((d,i)=>
+      d.classList.toggle("sel", i===acSel));
+  }
+  if (e.key==="Escape") $("autocompletar").style.display="none";
+});
+editor.addEventListener("blur",()=>setTimeout(()=>$("autocompletar").style.display="none",150));
+
+/* ---------- busca ---------- */
+function abrirBusca(){ $("busca").classList.add("aberta"); $("busca-texto").focus(); }
+$("btn-busca").onclick=abrirBusca;
+$("busca-fechar").onclick=()=>$("busca").classList.remove("aberta");
+function buscarProxima(){
+  const termo=$("busca-texto").value;
+  if (!termo) return;
+  const codigo=editor.value.toLowerCase();
+  const alvo=termo.toLowerCase();
+  let idx=codigo.indexOf(alvo, editor.selectionEnd);
+  if (idx<0) idx=codigo.indexOf(alvo);
+  if (idx<0){ $("busca-info").textContent="não achei"; return; }
+  const total=codigo.split(alvo).length-1;
+  $("busca-info").textContent=total+" vez(es)";
+  editor.focus(); editor.setSelectionRange(idx, idx+termo.length);
+  const linha=editor.value.slice(0,idx).split("\n").length;
+  const alturaLinha=parseFloat(getComputedStyle(editor).lineHeight)||23;
+  editor.scrollTop=Math.max(0,(linha-4)*alturaLinha);
+  atualizarPosicao();
+}
+$("busca-proxima").onclick=buscarProxima;
+$("busca-texto").addEventListener("keydown",e=>{ if(e.key==="Enter") buscarProxima(); });
+
+/* ---------- abrir / salvar arquivo ---------- */
+function salvarArquivo(){
+  sincronizarArquivo();
+  const blob=new Blob([editor.value],{type:"text/plain;charset=utf-8"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download=arquivos[abaAtiva].nome;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  escreverConsole("💾 Salvo: "+arquivos[abaAtiva].nome,"info");
+}
+$("btn-salvar").onclick=salvarArquivo;
+$("btn-abrir").onclick=()=>$("arquivo").click();
+$("arquivo").addEventListener("change",e=>{
+  const arquivo=e.target.files[0];
+  if (!arquivo) return;
+  arquivo.text().then(texto=>abrirArquivo(arquivo.name, texto));
+  e.target.value="";
+});
+$("btn-novo").onclick=()=>abrirArquivo("meu-programa.vt",
+  '// Meu programa em Vetor\nvar nome = "Cleiton"\nimprime("Olá, " + nome + "!")\n');
+$("btn-menu").onclick=()=>$("lateral").classList.toggle("aberta");
+
+/* ---------- fonte e tema ---------- */
+function mudarFonte(delta){
+  const atual=parseInt(getComputedStyle(document.documentElement)
+    .getPropertyValue("--font-size"))||15;
+  const novo=Math.min(24,Math.max(11,atual+delta));
+  document.documentElement.style.setProperty("--font-size",novo+"px");
+  try{ localStorage.setItem("vetor-studio-fonte",String(novo)); }catch(e){}
+  atualizarEditor();
+}
+$("btn-fonte-mais").onclick=()=>mudarFonte(1);
+$("btn-fonte-menos").onclick=()=>mudarFonte(-1);
+$("btn-tema").onclick=()=>{
+  document.body.classList.toggle("claro");
+  $("btn-tema").textContent=document.body.classList.contains("claro")?"☀️":"🌙";
+  try{ localStorage.setItem("vetor-studio-tema",
+    document.body.classList.contains("claro")?"claro":"escuro"); }catch(e){}
+};
+if (document.body.classList.contains("claro")) $("btn-tema").textContent="☀️";
+
+/* ---------- ajuda rápida ---------- */
+const AJUDA=[
+  ["Começar", 'imprime("Olá!")\nvar nome = "Cleiton"\nvar preco: numero = 67'],
+  ["Decisão e repetição",
+   'se preco > 50 {\n    imprime("caro")\n} senao {\n    imprime("barato")\n}\n\nenquanto preco < 100 {\n    preco = preco + 10\n}\n\npara produto em produtos {\n    imprime(produto)\n}'],
+  ["Função", 'funcao soma(a, b) {\n    retorna a + b\n}\nimprime(soma(2, 3))'],
+  ["Lista e mapa",
+   'var produtos = ["ObraPro", "SST Pro"]\nadiciona(produtos, "EmpresaPro")\nvar p = {"nome": "ObraPro", "preco": 67}\nimprime(p.nome, tamanho(produtos))'],
+  ["Erro tratado",
+   'tenta {\n    lanca "algo deu errado"\n} pega erro {\n    imprime("Peguei:", erro)\n}'],
+  ["Backend (API + banco)",
+   'servidor(8080)\nbanco("loja.db")\nexecuta("CREATE TABLE IF NOT EXISTS produtos (id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT, preco REAL)")\n\nrota GET "/api/produtos" {\n    responde_json consulta("SELECT id, nome, preco FROM produtos")\n}\niniciar()'],
+  ["Frontend (tela)",
+   'tema("#16a34a")\npagina "/" {\n    titulo "Minha Loja"\n    estado contador = 0\n    texto "Cliques: " + contador\n    botao "Clique aqui" ao_clicar {\n        contador = contador + 1\n    }\n    campo nome "Seu nome"\n    texto "Olá, " + nome\n}'],
+  ["English works too",
+   'function add(a, b) { return a + b }\nif true { print(add(2, 3)) }'],
+];
+function desenharAjuda(){
+  const painel=$("painel-ajuda");
+  painel.innerHTML="<p>Toque num bloco para colar no seu programa. "+
+    "A Vetor fala português e inglês, no mesmo arquivo.</p>";
+  for (const [titulo,codigo] of AJUDA){
+    const h=document.createElement("h4"); h.textContent=titulo; painel.appendChild(h);
+    const pre=document.createElement("pre"); pre.textContent=codigo;
+    pre.title="Toque para inserir no editor";
+    pre.onclick=()=>{ inserirTexto("\n"+codigo+"\n"); editor.focus(); };
+    painel.appendChild(pre);
+  }
+  const p=document.createElement("p");
+  p.innerHTML="A Vetor Studio já traz o <b>motor da Vetor embutido</b> "+
+    "neste arquivo: roda no celular e no navegador <b>sem PC e sem "+
+    "instalar Python</b> — Python de verdade não roda nativo no "+
+    "navegador do celular. No pacote do PC o Python já vem incluído "+
+    "na pasta <code>python</code>, também sem instalar nada. "+
+    "Limites honestos da IDE: o banco roda <b>em memória</b> "+
+    "(some ao rodar de novo), <code>importa</code>, arquivos e HTTP externo "+
+    "precisam da Vetor completa no computador "+
+    "(<code>vetor programa.vt</code>). "+
+    "Todo o resto — núcleo, rotas, banco, tela — roda aqui de verdade.";
+  painel.appendChild(p);
+}
+
+/* ---------- início ---------- */
+desenharExemplos();
+desenharAbas();
+desenharAjuda();
+editor.value=arquivos[abaAtiva].codigo;
+atualizarEditor();
+</script>
+</body>
+</html>
